@@ -1,0 +1,42 @@
+package com.pragma.foodcourt.infrastructure.input.rest;
+
+import com.pragma.foodcourt.application.dto.request.CreateRestaurantRequestDto;
+import com.pragma.foodcourt.application.dto.response.RestaurantResponseDto;
+import com.pragma.foodcourt.application.handler.IRestaurantHandler;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/restaurants")
+@RequiredArgsConstructor
+@Tag(name = "Restaurants", description = "Endpoints for restaurant management")
+public class RestaurantRestController {
+
+    private final IRestaurantHandler restaurantHandler;
+
+    @Operation(summary = "Create a new restaurant")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Restaurant created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid restaurant data or user does not have OWNER role"),
+            @ApiResponse(responseCode = "404", description = "Owner user not found"),
+            @ApiResponse(responseCode = "409", description = "Restaurant with this NIT already exists"),
+            @ApiResponse(responseCode = "503", description = "Users service unavailable")
+    })
+    @PostMapping
+    public ResponseEntity<RestaurantResponseDto> createRestaurant(
+            @Valid @RequestBody CreateRestaurantRequestDto createRestaurantRequestDto
+    ) {
+        RestaurantResponseDto createdRestaurant = restaurantHandler.createRestaurant(createRestaurantRequestDto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdRestaurant);
+    }
+}
