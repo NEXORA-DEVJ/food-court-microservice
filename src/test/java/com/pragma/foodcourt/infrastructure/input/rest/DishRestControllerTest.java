@@ -1,9 +1,11 @@
 package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
+import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.foodcourt.application.handler.IDishHandler;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
@@ -19,10 +21,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -31,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DishRestControllerTest {
 
     private static final String CREATE_DISH_URL = "/api/v1/dishes";
+    private static final String UPDATE_DISH_URL = "/api/v1/dishes/{id}";
 
     @Mock
     private IDishHandler dishHandler;
@@ -157,5 +162,79 @@ class DishRestControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.statusCode").value(404))
                 .andExpect(jsonPath("$.message").value("Category with id 1 was not found"));
+    }
+
+    @Test
+    void shouldReturnOkWhenDishUpdateRequestIsValid() throws Exception {
+
+        UpdateDishRequestDto updateRequestDto = new UpdateDishRequestDto();
+        updateRequestDto.setPrice(32000);
+        updateRequestDto.setDescription("Doble carne artesanal con queso cheddar");
+
+        responseDto.setPrice(32000);
+        responseDto.setDescription("Doble carne artesanal con queso cheddar");
+
+        when(dishHandler.updateDish(eq(10L), any(UpdateDishRequestDto.class))).thenReturn(responseDto);
+
+        mockMvc.perform(patch(UPDATE_DISH_URL, 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequestDto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10L))
+                .andExpect(jsonPath("$.price").value(32000))
+                .andExpect(jsonPath("$.description").value("Doble carne artesanal con queso cheddar"))
+                .andExpect(jsonPath("$.name").value("Hamburguesa Clasica"));
+
+        verify(dishHandler, times(1)).updateDish(eq(10L), any(UpdateDishRequestDto.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPathIdIsInvalidTypeOnUpdate() throws Exception {
+
+        UpdateDishRequestDto updateRequestDto = new UpdateDishRequestDto();
+        updateRequestDto.setPrice(32000);
+
+        mockMvc.perform(patch(UPDATE_DISH_URL, "abc")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequestDto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid path or query parameter format"));
+
+        verifyNoInteractions(dishHandler);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenInvalidDishDataExceptionIsThrownOnUpdate() throws Exception {
+
+        UpdateDishRequestDto updateRequestDto = new UpdateDishRequestDto();
+        updateRequestDto.setPrice(0);
+
+        when(dishHandler.updateDish(eq(10L), any(UpdateDishRequestDto.class)))
+                .thenThrow(new InvalidDishDataException("Dish price must be an integer greater than 0"));
+
+        mockMvc.perform(patch(UPDATE_DISH_URL, 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequestDto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.message").value("Dish price must be an integer greater than 0"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDishNotFoundExceptionIsThrownOnUpdate() throws Exception {
+
+        UpdateDishRequestDto updateRequestDto = new UpdateDishRequestDto();
+        updateRequestDto.setPrice(32000);
+
+        when(dishHandler.updateDish(eq(99L), any(UpdateDishRequestDto.class)))
+                .thenThrow(new DishNotFoundException("Dish with id 99 was not found"));
+
+        mockMvc.perform(patch(UPDATE_DISH_URL, 99L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequestDto)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.statusCode").value(404))
+                .andExpect(jsonPath("$.message").value("Dish with id 99 was not found"));
     }
 }
