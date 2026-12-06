@@ -1,0 +1,146 @@
+package com.pragma.foodcourt.infrastructure.output.jpa.adapter;
+
+import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
+import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.CategoryEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.DishEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.RestaurantEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.mapper.IDishEntityMapper;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.ICategoryRepository;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.IDishRepository;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepository;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class DishJpaAdapterTest {
+
+    @Mock
+    private IDishRepository dishRepository;
+
+    @Mock
+    private ICategoryRepository categoryRepository;
+
+    @Mock
+    private IRestaurantRepository restaurantRepository;
+
+    @Mock
+    private IDishEntityMapper dishEntityMapper;
+
+    @InjectMocks
+    private DishJpaAdapter dishJpaAdapter;
+
+    private Dish inputDish;
+    private CategoryEntity categoryEntity;
+    private RestaurantEntity restaurantEntity;
+    private DishEntity mappedEntity;
+    private DishEntity savedEntity;
+    private Dish expectedDish;
+
+    @BeforeEach
+    void setUp() {
+
+        inputDish = new Dish();
+        inputDish.setName("Hamburguesa Clasica");
+        inputDish.setPrice(25000);
+        inputDish.setDescription("Carne artesanal de res con queso cheddar y papas");
+        inputDish.setUrlImage("https://public.com/burger.png");
+        inputDish.setActive(true);
+        inputDish.setCategoryId(1L);
+        inputDish.setRestaurantId(1L);
+
+        categoryEntity = new CategoryEntity(1L, "MAIN_COURSE", "Main dishes");
+        restaurantEntity = new RestaurantEntity(
+                1L,
+                "Hamburgueseria 2015",
+                "900123456",
+                "Calle 10 # 20-30",
+                "+573105698325",
+                "https://public.com/logo.png",
+                1L
+        );
+
+        mappedEntity = new DishEntity();
+        mappedEntity.setName(inputDish.getName());
+        mappedEntity.setPrice(inputDish.getPrice());
+        mappedEntity.setDescription(inputDish.getDescription());
+        mappedEntity.setUrlImage(inputDish.getUrlImage());
+        mappedEntity.setActive(true);
+
+        savedEntity = new DishEntity(
+                10L,
+                inputDish.getName(),
+                inputDish.getPrice(),
+                inputDish.getDescription(),
+                inputDish.getUrlImage(),
+                true,
+                categoryEntity,
+                restaurantEntity
+        );
+
+        expectedDish = new Dish();
+        expectedDish.setId(10L);
+        expectedDish.setName(inputDish.getName());
+        expectedDish.setPrice(inputDish.getPrice());
+        expectedDish.setDescription(inputDish.getDescription());
+        expectedDish.setUrlImage(inputDish.getUrlImage());
+        expectedDish.setActive(true);
+        expectedDish.setCategoryId(1L);
+        expectedDish.setRestaurantId(1L);
+    }
+
+    @Test
+    void shouldSaveDishSuccessfully() {
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(categoryEntity));
+        when(restaurantRepository.findById(1L)).thenReturn(Optional.of(restaurantEntity));
+        when(dishEntityMapper.toEntity(inputDish)).thenReturn(mappedEntity);
+        when(dishRepository.save(mappedEntity)).thenReturn(savedEntity);
+        when(dishEntityMapper.toDish(savedEntity)).thenReturn(expectedDish);
+
+        Dish actualDish = dishJpaAdapter.saveDish(inputDish);
+
+        assertNotNull(actualDish);
+        assertEquals(10L, actualDish.getId());
+        assertEquals(1L, actualDish.getCategoryId());
+        assertEquals(1L, actualDish.getRestaurantId());
+        assertTrue(actualDish.isActive());
+        assertEquals(categoryEntity, mappedEntity.getCategory());
+        assertEquals(restaurantEntity, mappedEntity.getRestaurant());
+        verify(dishRepository, times(1)).save(mappedEntity);
+    }
+
+    @Test
+    void shouldThrowCategoryNotFoundExceptionWhenCategoryDoesNotExist() {
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(CategoryNotFoundException.class, () -> dishJpaAdapter.saveDish(inputDish));
+        verifyNoInteractions(restaurantRepository, dishEntityMapper, dishRepository);
+    }
+
+    @Test
+    void shouldThrowRestaurantNotFoundExceptionWhenRestaurantDoesNotExist() {
+
+        when(categoryRepository.findById(1L)).thenReturn(Optional.of(categoryEntity));
+        when(restaurantRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(RestaurantNotFoundException.class, () -> dishJpaAdapter.saveDish(inputDish));
+        verifyNoInteractions(dishEntityMapper, dishRepository);
+    }
+}

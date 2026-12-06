@@ -1,9 +1,12 @@
 package com.pragma.foodcourt.infrastructure.exceptionhandler;
 
+import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
+import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
 import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.domain.util.DomainConstants;
 import java.time.LocalDateTime;
@@ -19,14 +22,22 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class ControllerAdvisor {
 
-    @ExceptionHandler({InvalidRestaurantDataException.class, UserNotOwnerException.class})
+    @ExceptionHandler({
+            InvalidRestaurantDataException.class,
+            UserNotOwnerException.class,
+            InvalidDishDataException.class
+    })
     public ResponseEntity<ExceptionResponse> handleBadRequestDomainExceptions(RuntimeException exception) {
 
         return buildResponse(exception.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(OwnerNotFoundException.class)
-    public ResponseEntity<ExceptionResponse> handleOwnerNotFoundException(OwnerNotFoundException exception) {
+    @ExceptionHandler({
+            OwnerNotFoundException.class,
+            RestaurantNotFoundException.class,
+            CategoryNotFoundException.class
+    })
+    public ResponseEntity<ExceptionResponse> handleNotFoundDomainExceptions(RuntimeException exception) {
 
         return buildResponse(exception.getMessage(), HttpStatus.NOT_FOUND);
     }

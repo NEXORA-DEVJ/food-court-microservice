@@ -11,6 +11,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -114,5 +116,32 @@ class RestaurantJpaAdapterTest {
 
         assertFalse(exists);
         verify(restaurantRepository, times(1)).existsByNit(nit);
+    }
+
+    @Test
+    void shouldReturnRestaurantWhenFoundById() {
+
+        Long restaurantId = 1L;
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.of(savedEntity));
+        when(restaurantEntityMapper.toRestaurant(savedEntity)).thenReturn(expectedRestaurant);
+
+        Optional<Restaurant> result = restaurantJpaAdapter.findById(restaurantId);
+
+        assertTrue(result.isPresent());
+        assertEquals(restaurantId, result.get().getId());
+        verify(restaurantRepository, times(1)).findById(restaurantId);
+        verify(restaurantEntityMapper, times(1)).toRestaurant(savedEntity);
+    }
+
+    @Test
+    void shouldReturnEmptyOptionalWhenRestaurantNotFoundById() {
+
+        Long restaurantId = 99L;
+        when(restaurantRepository.findById(restaurantId)).thenReturn(Optional.empty());
+
+        Optional<Restaurant> result = restaurantJpaAdapter.findById(restaurantId);
+
+        assertTrue(result.isEmpty());
+        verify(restaurantRepository, times(1)).findById(restaurantId);
     }
 }

@@ -1,0 +1,103 @@
+package com.pragma.foodcourt.application.handler.impl;
+
+import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
+import com.pragma.foodcourt.application.dto.response.DishResponseDto;
+import com.pragma.foodcourt.application.mapper.IDishRequestMapper;
+import com.pragma.foodcourt.application.mapper.IDishResponseMapper;
+import com.pragma.foodcourt.domain.api.IDishServicePort;
+import com.pragma.foodcourt.domain.model.Dish;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class DishHandlerTest {
+
+    @Mock
+    private IDishServicePort dishServicePort;
+
+    @Mock
+    private IDishRequestMapper dishRequestMapper;
+
+    @Mock
+    private IDishResponseMapper dishResponseMapper;
+
+    @InjectMocks
+    private DishHandler dishHandler;
+
+    private CreateDishRequestDto requestDto;
+    private Dish mappedDish;
+    private Dish createdDish;
+    private DishResponseDto expectedResponseDto;
+
+    @BeforeEach
+    void setUp() {
+
+        requestDto = new CreateDishRequestDto();
+        requestDto.setName("Hamburguesa Clasica");
+        requestDto.setPrice(25000);
+        requestDto.setDescription("Carne artesanal de res con queso cheddar y papas");
+        requestDto.setUrlImage("https://public.com/burger.png");
+        requestDto.setCategoryId(1L);
+        requestDto.setRestaurantId(1L);
+
+        mappedDish = new Dish();
+        mappedDish.setName(requestDto.getName());
+        mappedDish.setPrice(requestDto.getPrice());
+        mappedDish.setDescription(requestDto.getDescription());
+        mappedDish.setUrlImage(requestDto.getUrlImage());
+        mappedDish.setCategoryId(requestDto.getCategoryId());
+        mappedDish.setRestaurantId(requestDto.getRestaurantId());
+
+        createdDish = new Dish();
+        createdDish.setId(1L);
+        createdDish.setName(requestDto.getName());
+        createdDish.setPrice(requestDto.getPrice());
+        createdDish.setDescription(requestDto.getDescription());
+        createdDish.setUrlImage(requestDto.getUrlImage());
+        createdDish.setActive(true);
+        createdDish.setCategoryId(requestDto.getCategoryId());
+        createdDish.setRestaurantId(requestDto.getRestaurantId());
+
+        expectedResponseDto = new DishResponseDto();
+        expectedResponseDto.setId(1L);
+        expectedResponseDto.setName(requestDto.getName());
+        expectedResponseDto.setPrice(requestDto.getPrice());
+        expectedResponseDto.setDescription(requestDto.getDescription());
+        expectedResponseDto.setUrlImage(requestDto.getUrlImage());
+        expectedResponseDto.setActive(true);
+        expectedResponseDto.setCategoryId(requestDto.getCategoryId());
+        expectedResponseDto.setRestaurantId(requestDto.getRestaurantId());
+    }
+
+    @Test
+    void shouldOrchestrateDishCreationSuccessfully() {
+
+        when(dishRequestMapper.toDish(requestDto)).thenReturn(mappedDish);
+        when(dishServicePort.createDish(mappedDish)).thenReturn(createdDish);
+        when(dishResponseMapper.toResponseDto(createdDish)).thenReturn(expectedResponseDto);
+
+        DishResponseDto actualResponse = dishHandler.createDish(requestDto);
+
+        assertNotNull(actualResponse);
+        assertEquals(1L, actualResponse.getId());
+        assertEquals("Hamburguesa Clasica", actualResponse.getName());
+        assertEquals(25000, actualResponse.getPrice());
+        assertTrue(actualResponse.isActive());
+        assertEquals(1L, actualResponse.getCategoryId());
+        assertEquals(1L, actualResponse.getRestaurantId());
+        verify(dishRequestMapper, times(1)).toDish(requestDto);
+        verify(dishServicePort, times(1)).createDish(mappedDish);
+        verify(dishResponseMapper, times(1)).toResponseDto(createdDish);
+    }
+}
