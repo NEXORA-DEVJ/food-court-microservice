@@ -2,6 +2,7 @@ package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
@@ -38,9 +39,32 @@ public class DishUseCase implements IDishServicePort {
         return dishPersistencePort.saveDish(dish);
     }
 
+    @Override
+    public Dish updateDish(Long dishId, Integer price, String description) {
+
+        validatePositiveId(dishId, "Dish id must be a positive number");
+        validateUpdateFields(price, description);
+
+        Dish existingDish = dishPersistencePort.findById(dishId)
+                .orElseThrow(() -> new DishNotFoundException("Dish with id " + dishId + " was not found"));
+
+        if (price != null) {
+
+            existingDish.setPrice(price);
+        }
+
+        if (description != null) {
+
+            existingDish.setDescription(description);
+        }
+
+        return dishPersistencePort.saveDish(existingDish);
+    }
+
     private void validateDishFields(Dish dish) {
 
         if (dish == null) {
+
             throw new InvalidDishDataException("Dish data must not be null");
         }
 
@@ -52,9 +76,28 @@ public class DishUseCase implements IDishServicePort {
         validatePositiveId(dish.getRestaurantId(), "Restaurant id must be a positive number");
     }
 
+    private void validateUpdateFields(Integer price, String description) {
+
+        if (price == null && description == null) {
+
+            throw new InvalidDishDataException("At least price or description must be provided");
+        }
+
+        if (price != null) {
+
+            validatePrice(price);
+        }
+
+        if (description != null && description.isBlank()) {
+
+            throw new InvalidDishDataException("Description cannot be blank");
+        }
+    }
+
     private void validateRequiredText(String value, String errorMessage) {
 
         if (value == null || value.isBlank()) {
+
             throw new InvalidDishDataException(errorMessage);
         }
     }
@@ -62,6 +105,7 @@ public class DishUseCase implements IDishServicePort {
     private void validatePrice(Integer price) {
 
         if (price == null || price < DomainConstants.MIN_DISH_PRICE) {
+
             throw new InvalidDishDataException("Dish price must be an integer greater than 0");
         }
     }
@@ -69,6 +113,7 @@ public class DishUseCase implements IDishServicePort {
     private void validatePositiveId(Long id, String errorMessage) {
 
         if (id == null || id <= 0) {
+
             throw new InvalidDishDataException(errorMessage);
         }
     }
@@ -76,6 +121,7 @@ public class DishUseCase implements IDishServicePort {
     private void validateRestaurantExists(Long restaurantId) {
 
         if (restaurantPersistencePort.findById(restaurantId).isEmpty()) {
+
             throw new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found");
         }
     }
@@ -83,6 +129,7 @@ public class DishUseCase implements IDishServicePort {
     private void validateCategoryExists(Long categoryId) {
 
         if (categoryPersistencePort.findById(categoryId).isEmpty()) {
+
             throw new CategoryNotFoundException("Category with id " + categoryId + " was not found");
         }
     }

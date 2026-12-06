@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Category;
@@ -26,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -202,5 +204,112 @@ class DishUseCaseTest {
         verify(restaurantPersistencePort, times(1)).findById(1L);
         verify(categoryPersistencePort, times(1)).findById(1L);
         verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldUpdateDishPriceAndDescriptionSuccessfully() {
+
+        validDish.setId(10L);
+        validDish.setActive(true);
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Dish result = dishUseCase.updateDish(10L, 32000, "Doble carne artesanal con queso cheddar");
+
+        assertNotNull(result);
+        assertEquals(10L, result.getId());
+        assertEquals(32000, result.getPrice());
+        assertEquals("Doble carne artesanal con queso cheddar", result.getDescription());
+        assertEquals("Hamburguesa Clasica", result.getName());
+        assertEquals("https://public.com/burger.png", result.getUrlImage());
+        assertTrue(result.isActive());
+        assertEquals(1L, result.getCategoryId());
+        assertEquals(1L, result.getRestaurantId());
+        verify(dishPersistencePort, times(1)).findById(10L);
+        verify(dishPersistencePort, times(1)).saveDish(validDish);
+    }
+
+    @Test
+    void shouldUpdateOnlyPriceWhenDescriptionIsNull() {
+
+        validDish.setId(10L);
+        validDish.setActive(true);
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Dish result = dishUseCase.updateDish(10L, 28000, null);
+
+        assertEquals(28000, result.getPrice());
+        assertEquals("Carne artesanal de res con queso cheddar y papas", result.getDescription());
+        verify(dishPersistencePort, times(1)).saveDish(validDish);
+    }
+
+    @Test
+    void shouldUpdateOnlyDescriptionWhenPriceIsNull() {
+
+        validDish.setId(10L);
+        validDish.setActive(true);
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Dish result = dishUseCase.updateDish(10L, null, "Nueva receta especial de la casa");
+
+        assertEquals(25000, result.getPrice());
+        assertEquals("Nueva receta especial de la casa", result.getDescription());
+        verify(dishPersistencePort, times(1)).saveDish(validDish);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -3L})
+    void shouldThrowInvalidDishDataExceptionWhenDishIdIsInvalidOnUpdate(Long invalidDishId) {
+
+        assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.updateDish(invalidDishId, 30000, "Nueva descripcion")
+        );
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowInvalidDishDataExceptionWhenPriceAndDescriptionAreBothNull() {
+
+        assertThrows(InvalidDishDataException.class, () -> dishUseCase.updateDish(10L, null, null));
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, -2500})
+    void shouldThrowInvalidDishDataExceptionWhenUpdatedPriceIsNotPositive(Integer invalidPrice) {
+
+        assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.updateDish(10L, invalidPrice, "Nueva descripcion")
+        );
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "\t"})
+    void shouldThrowInvalidDishDataExceptionWhenUpdatedDescriptionIsBlank(String invalidDescription) {
+
+        assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.updateDish(10L, 30000, invalidDescription)
+        );
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowDishNotFoundExceptionWhenDishDoesNotExistOnUpdate() {
+
+        when(dishPersistencePort.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(
+                DishNotFoundException.class,
+                () -> dishUseCase.updateDish(99L, 30000, "Nueva descripcion")
+        );
+        verify(dishPersistencePort, times(1)).findById(99L);
+        verify(dishPersistencePort, never()).saveDish(any(Dish.class));
     }
 }
