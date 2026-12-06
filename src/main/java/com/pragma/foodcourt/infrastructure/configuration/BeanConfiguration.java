@@ -1,8 +1,12 @@
 package com.pragma.foodcourt.infrastructure.configuration;
 
+import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
+import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
+import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
+import com.pragma.foodcourt.domain.usecase.DishUseCase;
 import com.pragma.foodcourt.domain.usecase.RestaurantUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,4 +22,13 @@ public class BeanConfiguration {
         return new RestaurantUseCase(restaurantPersistencePort, userExternalPort);
     }
 
+    @Bean
+    public IDishServicePort dishServicePort(
+            IDishPersistencePort dishPersistencePort,
+            IRestaurantPersistencePort restaurantPersistencePort,
+            ICategoryPersistencePort categoryPersistencePort
+    ){
+
+        return new DishUseCase(dishPersistencePort, restaurantPersistencePort, categoryPersistencePort);
+    }
 }
