@@ -143,4 +143,29 @@ class DishJpaAdapterTest {
         assertThrows(RestaurantNotFoundException.class, () -> dishJpaAdapter.saveDish(inputDish));
         verifyNoInteractions(dishEntityMapper, dishRepository);
     }
+
+    @Test
+    void shouldReturnDishWhenFoundById() {
+
+        when(dishRepository.findById(10L)).thenReturn(Optional.of(savedEntity));
+        when(dishEntityMapper.toDish(savedEntity)).thenReturn(expectedDish);
+
+        Optional<Dish> result = dishJpaAdapter.findById(10L);
+
+        assertTrue(result.isPresent());
+        assertEquals(10L, result.get().getId());
+        verify(dishRepository, times(1)).findById(10L);
+        verify(dishEntityMapper, times(1)).toDish(savedEntity);
+    }
+
+    @Test
+    void shouldReturnEmptyOptionalWhenDishNotFoundById() {
+
+        when(dishRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Optional<Dish> result = dishJpaAdapter.findById(99L);
+
+        assertTrue(result.isEmpty());
+        verify(dishRepository, times(1)).findById(99L);
+    }
 }

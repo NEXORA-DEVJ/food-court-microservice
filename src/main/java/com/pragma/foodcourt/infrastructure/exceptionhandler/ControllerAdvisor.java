@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.infrastructure.exceptionhandler;
 
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
+import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
@@ -18,6 +19,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
 public class ControllerAdvisor {
@@ -35,7 +37,8 @@ public class ControllerAdvisor {
     @ExceptionHandler({
             OwnerNotFoundException.class,
             RestaurantNotFoundException.class,
-            CategoryNotFoundException.class
+            CategoryNotFoundException.class,
+            DishNotFoundException.class
     })
     public ResponseEntity<ExceptionResponse> handleNotFoundDomainExceptions(RuntimeException exception) {
 
@@ -71,6 +74,12 @@ public class ControllerAdvisor {
     public ResponseEntity<ExceptionResponse> handleUnreadableMessageException() {
 
         return buildResponse("Malformed JSON request or invalid field format", HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionResponse> handleTypeMismatchException() {
+
+        return buildResponse("Invalid path or query parameter format", HttpStatus.BAD_REQUEST);
     }
 
     private ResponseEntity<ExceptionResponse> buildResponse(String message, HttpStatus status) {

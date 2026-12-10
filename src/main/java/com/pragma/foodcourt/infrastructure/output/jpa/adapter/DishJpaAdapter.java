@@ -14,6 +14,8 @@ import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepo
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 @RequiredArgsConstructor
 public class DishJpaAdapter implements IDishPersistencePort {
@@ -41,5 +43,11 @@ public class DishJpaAdapter implements IDishPersistencePort {
 
         DishEntity savedEntity = dishRepository.save(dishEntity);
         return dishEntityMapper.toDish(savedEntity);
+    }
+
+    @Override
+    public Optional<Dish> findById(Long id){
+
+        return dishRepository.findById(id).map(dishEntityMapper::toDish);
     }
 }
