@@ -16,6 +16,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false
 
 springdoc:
   api-docs:
