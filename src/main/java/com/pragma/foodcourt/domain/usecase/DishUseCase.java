@@ -4,6 +4,7 @@ import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
+import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
@@ -69,9 +70,12 @@ public class DishUseCase implements IDishServicePort {
         }
 
         validateRequiredText(dish.getName(), "Dish name is required");
+        validateMaxLength(dish.getName(), DomainConstants.MAX_DISH_NAME_LENGTH, "Dish name");
         validatePrice(dish.getPrice());
         validateRequiredText(dish.getDescription(), "Description is required");
+        validateMaxLength(dish.getDescription(), DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, "Description");
         validateRequiredText(dish.getUrlImage(), "Image URL is required");
+        validateMaxLength(dish.getUrlImage(), DomainConstants.MAX_URL_LENGTH, "Image URL");
         validatePositiveId(dish.getCategoryId(), "Category id must be a positive number");
         validatePositiveId(dish.getRestaurantId(), "Restaurant id must be a positive number");
     }
@@ -88,9 +92,14 @@ public class DishUseCase implements IDishServicePort {
             validatePrice(price);
         }
 
-        if (description != null && description.isBlank()) {
+        if (description != null) {
 
-            throw new InvalidDishDataException("Description cannot be blank");
+            if (description.isBlank()) {
+
+                throw new InvalidDishDataException("Description cannot be blank");
+            }
+
+            validateMaxLength(description, DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, "Description");
         }
     }
 
@@ -131,6 +140,14 @@ public class DishUseCase implements IDishServicePort {
         if (categoryPersistencePort.findById(categoryId).isEmpty()) {
 
             throw new CategoryNotFoundException("Category with id " + categoryId + " was not found");
+        }
+    }
+
+    private void validateMaxLength(String value, int maxLength, String fieldName){
+
+        if (value.length() > maxLength){
+
+            throw new InvalidDishDataException(fieldName + " must have at most " + maxLength + " characters");
         }
     }
 }

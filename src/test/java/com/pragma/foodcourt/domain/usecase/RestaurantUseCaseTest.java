@@ -209,4 +209,49 @@ class RestaurantUseCaseTest {
         assertThrows(UserNotOwnerException.class, () -> restaurantUseCase.createRestaurant(validRestaurant));
         verify(restaurantPersistencePort, never()).saveRestaurant(any());
     }
+
+    @Test
+    void shouldCreateRestaurantWhenNameHasExactlyMaxLength() {
+
+        validRestaurant.setName("a".repeat(DomainConstants.MAX_RESTAURANT_NAME_LENGTH));
+        when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(DomainConstants.OWNER_ROLE_NAME));
+        when(restaurantPersistencePort.saveRestaurant(any(Restaurant.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Restaurant result = restaurantUseCase.createRestaurant(validRestaurant);
+
+        assertEquals(DomainConstants.MAX_RESTAURANT_NAME_LENGTH, result.getName().length());
+    }
+
+    @Test
+    void shouldThrowInvalidRestaurantDataExceptionWhenNameExceedsMaxLength() {
+
+        validRestaurant.setName("a".repeat(DomainConstants.MAX_RESTAURANT_NAME_LENGTH + 1));
+
+        InvalidRestaurantDataException exception = assertThrows(
+                InvalidRestaurantDataException.class,
+                () -> restaurantUseCase.createRestaurant(validRestaurant)
+        );
+
+        assertEquals("Restaurant name must have at most 100 characters", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort, userExternalPort);
+    }
+
+    @Test
+    void shouldThrowInvalidRestaurantDataExceptionWhenNitExceedsMaxLength() {
+
+        validRestaurant.setNit("1".repeat(DomainConstants.MAX_NIT_LENGTH + 1));
+
+        assertThrows(InvalidRestaurantDataException.class, () -> restaurantUseCase.createRestaurant(validRestaurant));
+        verifyNoInteractions(restaurantPersistencePort, userExternalPort);
+    }
+
+    @Test
+    void shouldThrowInvalidRestaurantDataExceptionWhenAddressExceedsMaxLength() {
+
+        validRestaurant.setAddress("a".repeat(DomainConstants.MAX_ADDRESS_LENGTH + 1));
+
+        assertThrows(InvalidRestaurantDataException.class, () -> restaurantUseCase.createRestaurant(validRestaurant));
+        verifyNoInteractions(restaurantPersistencePort, userExternalPort);
+    }
 }

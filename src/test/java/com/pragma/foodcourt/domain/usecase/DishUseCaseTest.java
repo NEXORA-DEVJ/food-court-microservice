@@ -11,6 +11,8 @@ import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import java.util.Optional;
+
+import com.pragma.foodcourt.domain.util.DomainConstants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -311,5 +313,46 @@ class DishUseCaseTest {
         );
         verify(dishPersistencePort, times(1)).findById(99L);
         verify(dishPersistencePort, never()).saveDish(any(Dish.class));
+    }
+
+    @Test
+    void shouldCreateDishWhenNameHasExactlyMaxLength(){
+
+        validDish.setName("a".repeat(DomainConstants.MAX_DISH_NAME_LENGTH));
+
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+
+        when(categoryPersistencePort.findById(1L)).thenReturn(Optional.of(existingCategory));
+        when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Dish result = dishUseCase.createDish(validDish);
+
+        assertEquals(DomainConstants.MAX_DISH_NAME_LENGTH, result.getName().length());
+    }
+
+    @Test
+    void shouldThrowInvalidDishDataExceptionWhenNameExceedsMaxLength() {
+
+        validDish.setName("a".repeat(DomainConstants.MAX_DISH_NAME_LENGTH + 1));
+
+        InvalidDishDataException exception = assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.createDish(validDish)
+        );
+
+        assertEquals("Dish name must have at most 100 characters", exception.getMessage());
+        verifyNoInteractions(dishPersistencePort, restaurantPersistencePort, categoryPersistencePort);
+    }
+
+    @Test
+    void shouldThrowInvalidDishDataExceptionWhenUpdatedDescriptionExceedsMaxLength() {
+
+        String longDescription = "a".repeat(DomainConstants.MAX_DISH_DESCRIPTION_LENGTH + 1);
+
+        assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.updateDish(10L, null, longDescription)
+        );
+        verifyNoInteractions(dishPersistencePort);
     }
 }
