@@ -41,8 +41,10 @@ public class RestaurantUseCase implements IRestaurantServicePort {
         validateName(restaurant.getName());
         validateNit(restaurant.getNit());
         validateRequiredText(restaurant.getAddress(), "Address is required");
+        validateMaxLength(restaurant.getAddress(), DomainConstants.MAX_ADDRESS_LENGTH, "Address");
         validatePhone(restaurant.getPhone());
         validateRequiredText(restaurant.getUrlLogo(), "Logo URL is required");
+        validateMaxLength(restaurant.getUrlLogo(), DomainConstants.MAX_URL_LENGTH, "Logo URL");
         validateOwnerId(restaurant.getOwnerId());
     }
 
@@ -57,6 +59,7 @@ public class RestaurantUseCase implements IRestaurantServicePort {
     private void validateName(String name){
 
         validateRequiredText(name, "Name is required");
+        validateMaxLength(name, DomainConstants.MAX_RESTAURANT_NAME_LENGTH, "Restaurant name");
 
         if (name.trim().matches(DomainConstants.NUMERIC_REGEX)){
 
@@ -67,6 +70,7 @@ public class RestaurantUseCase implements IRestaurantServicePort {
     private void validateNit(String nit) {
 
         validateRequiredText(nit, "NIT is required");
+        validateMaxLength(nit, DomainConstants.MAX_NIT_LENGTH, "NIT");
 
         if (!nit.matches(DomainConstants.NUMERIC_REGEX)) {
 
@@ -110,6 +114,14 @@ public class RestaurantUseCase implements IRestaurantServicePort {
         if (!DomainConstants.OWNER_ROLE_NAME.equalsIgnoreCase(userRole)) {
 
             throw new UserNotOwnerException("User with id " + ownerId + " does not have OWNER role");
+        }
+    }
+
+    private void validateMaxLength(String value, int maxLength, String fieldName){
+
+        if (value.length() > maxLength){
+
+            throw new InvalidRestaurantDataException(fieldName + " must have at most " + maxLength + " characters");
         }
     }
 }

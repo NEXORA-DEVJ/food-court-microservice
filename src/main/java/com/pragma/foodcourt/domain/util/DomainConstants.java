@@ -11,6 +11,9 @@ public final class DomainConstants {
     public static final int MAX_DISH_NAME_LENGTH = 100;
     public static final int MAX_DISH_DESCRIPTION_LENGTH = 500;
     public static final int MAX_URL_LENGTH = 500;
+    public static final int MAX_RESTAURANT_NAME_LENGTH = 100;
+    public static final int MAX_NIT_LENGTH = 30;
+    public static final int MAX_ADDRESS_LENGTH = 150;
 
     private DomainConstants() {
         throw new IllegalStateException("Utility class");
