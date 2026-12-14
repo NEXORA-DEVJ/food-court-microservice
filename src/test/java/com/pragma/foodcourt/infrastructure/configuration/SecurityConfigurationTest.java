@@ -1,0 +1,121 @@
+package com.pragma.foodcourt.infrastructure.configuration;
+
+import com.pragma.foodcourt.domain.model.RoleName;
+import com.pragma.foodcourt.infrastructure.security.SecurityConstants;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import javax.crypto.SecretKey;
+import java.time.Instant;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class SecurityConfigurationTest {
+
+    private static final String RESTAURANTS_URL = "/api/v1/restaurants";
+    private static final String DISHES_URL = "/api/v1/dishes";
+    private static final String DISH_BY_ID_URL = "/api/v1/dishes/{id}";
+    private static final String EMPTY_BODY = "{}";
+    private static final Long USER_ID = 1L;
+    private static final Long DISH_ID = 1L;
+    private static final long ONE_HOUR_SECONDS = 3600L;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private SecretKey jwtSigningKey;
+
+    @Test
+    void shouldReturnUnauthorizedWhenCreatingRestaurantWithoutToken() throws Exception {
+
+        mockMvc.perform(post(RESTAURANTS_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.AUTHENTICATION_REQUIRED_MESSAGE));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOwnerTriesToCreateRestaurant() throws Exception {
+
+        mockMvc.perform(post(RESTAURANTS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.ACCESS_DENIED_MESSAGE));
+    }
+
+    @Test
+    void shouldLetAdminReachCreateRestaurantEndpoint() throws Exception {
+
+        mockMvc.perform(post(RESTAURANTS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenAdminTriesToCreateDish() throws Exception {
+
+        mockMvc.perform(post(DISHES_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetOwnerReachCreateDishEndpoint() throws Exception {
+
+        mockMvc.perform(post(DISHES_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenUpdatingDishWithoutToken() throws Exception {
+
+        mockMvc.perform(patch(DISH_BY_ID_URL, DISH_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenClientTriesToUpdateDish() throws Exception {
+
+        mockMvc.perform(patch(DISH_BY_ID_URL, DISH_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    private String bearerTokenFor(RoleName roleName) {
+
+        String token = Jwts.builder()
+                .subject(String.valueOf(USER_ID))
+                .claim(SecurityConstants.ROLE_CLAIM, roleName.name())
+                .claim(Claims.EXPIRATION, Instant.now().plusSeconds(ONE_HOUR_SECONDS).getEpochSecond())
+                .signWith(jwtSigningKey)
+                .compact();
+        return SecurityConstants.BEARER_PREFIX + token;
+    }
+}
