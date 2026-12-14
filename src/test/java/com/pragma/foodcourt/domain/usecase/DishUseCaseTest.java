@@ -3,10 +3,12 @@ package com.pragma.foodcourt.domain.usecase;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
+import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Category;
 import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -37,6 +39,12 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DishUseCaseTest {
+
+    private static final Long OWNER_ID = 5L;
+    private static final Long OTHER_USER_ID = 6L;
+
+    @Mock
+    private IAuthenticatedUserPort authenticatedUserPort;
 
     @Mock
     private IDishPersistencePort dishPersistencePort;
@@ -69,6 +77,7 @@ class DishUseCaseTest {
         existingRestaurant = new Restaurant();
         existingRestaurant.setId(1L);
         existingRestaurant.setName("Hamburgueseria 2015");
+        existingRestaurant.setOwnerId(OWNER_ID);
 
         existingCategory = new Category();
         existingCategory.setId(1L);
@@ -78,7 +87,7 @@ class DishUseCaseTest {
     @Test
     void shouldCreateDishSuccessfullyAndForceActiveTrue() {
 
-        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(categoryPersistencePort.findById(1L)).thenReturn(Optional.of(existingCategory));
         when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> {
             Dish saved = invocation.getArgument(0);
@@ -131,7 +140,7 @@ class DishUseCaseTest {
     void shouldCreateDishWhenPriceIsMinimumValidValueOne() {
 
         validDish.setPrice(1);
-        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(categoryPersistencePort.findById(1L)).thenReturn(Optional.of(existingCategory));
         when(dishPersistencePort.saveDish(any(Dish.class))).thenReturn(validDish);
 
@@ -199,7 +208,7 @@ class DishUseCaseTest {
     @Test
     void shouldThrowCategoryNotFoundExceptionWhenCategoryDoesNotExist() {
 
-        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(categoryPersistencePort.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(CategoryNotFoundException.class, () -> dishUseCase.createDish(validDish));
@@ -214,6 +223,7 @@ class DishUseCaseTest {
         validDish.setId(10L);
         validDish.setActive(true);
         when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Dish result = dishUseCase.updateDish(10L, 32000, "Doble carne artesanal con queso cheddar");
@@ -237,6 +247,7 @@ class DishUseCaseTest {
         validDish.setId(10L);
         validDish.setActive(true);
         when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Dish result = dishUseCase.updateDish(10L, 28000, null);
@@ -252,6 +263,7 @@ class DishUseCaseTest {
         validDish.setId(10L);
         validDish.setActive(true);
         when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        givenRestaurantOwnedByAuthenticatedUser();
         when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Dish result = dishUseCase.updateDish(10L, null, "Nueva receta especial de la casa");
@@ -320,7 +332,7 @@ class DishUseCaseTest {
 
         validDish.setName("a".repeat(DomainConstants.MAX_DISH_NAME_LENGTH));
 
-        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        givenRestaurantOwnedByAuthenticatedUser();
 
         when(categoryPersistencePort.findById(1L)).thenReturn(Optional.of(existingCategory));
         when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -354,5 +366,33 @@ class DishUseCaseTest {
                 () -> dishUseCase.updateDish(10L, null, longDescription)
         );
         verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowNotRestaurantOwnerExceptionWhenCreatingDishInAnotherRestaurant() {
+
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OTHER_USER_ID);
+
+        assertThrows(NotRestaurantOwnerException.class, () -> dishUseCase.createDish(validDish));
+        verifyNoInteractions(categoryPersistencePort, dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowNotRestaurantOwnerExceptionWhenUpdatingDishOfAnotherRestaurant() {
+
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OTHER_USER_ID);
+
+        assertThrows(NotRestaurantOwnerException.class,
+                () -> dishUseCase.updateDish(10L, 30000, "Nueva descripcion"));
+        verify(dishPersistencePort, never()).saveDish(any(Dish.class));
+    }
+
+    private void givenRestaurantOwnedByAuthenticatedUser() {
+
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OWNER_ID);
     }
 }

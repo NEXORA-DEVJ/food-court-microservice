@@ -5,6 +5,7 @@ import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
+import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -50,6 +51,12 @@ public class ControllerAdvisor {
             RestaurantAlreadyExistsException exception
     ) {
         return buildResponse(exception.getMessage(), HttpStatus.CONFLICT);
+    }
+
+    @ExceptionHandler(NotRestaurantOwnerException.class)
+    public ResponseEntity<ExceptionResponse> handleNotRestaurantOwnerException(NotRestaurantOwnerException exception) {
+
+        return buildResponse(exception.getMessage(), HttpStatus.FORBIDDEN);
     }
 
     @ExceptionHandler(ExternalServiceException.class)

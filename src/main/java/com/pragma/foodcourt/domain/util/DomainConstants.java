@@ -2,7 +2,6 @@ package com.pragma.foodcourt.domain.util;
 
 public final class DomainConstants {
 
-    public static final String OWNER_ROLE_NAME = "OWNER";
     public static final int MAX_PHONE_LENGTH = 13;
     public static final String NUMERIC_REGEX = "^[0-9]+$";
     public static final String PHONE_REGEX = "^\\+?[0-9]+$";
@@ -14,6 +13,7 @@ public final class DomainConstants {
     public static final int MAX_RESTAURANT_NAME_LENGTH = 100;
     public static final int MAX_NIT_LENGTH = 30;
     public static final int MAX_ADDRESS_LENGTH = 150;
+    public static final String NOT_RESTAURANT_OWNER_MESSAGE = "Only the owner of the restaurant can manage its dishes";
 
     private DomainConstants() {
         throw new IllegalStateException("Utility class");

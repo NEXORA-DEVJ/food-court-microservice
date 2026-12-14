@@ -6,6 +6,7 @@ import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
@@ -111,7 +112,7 @@ public class RestaurantUseCase implements IRestaurantServicePort {
         String userRole = userExternalPort.findRoleByUserId(ownerId)
                 .orElseThrow(() -> new OwnerNotFoundException("Owner user with id " + ownerId + " was not found"));
 
-        if (!DomainConstants.OWNER_ROLE_NAME.equalsIgnoreCase(userRole)) {
+        if (!RoleName.OWNER.name().equalsIgnoreCase(userRole)) {
 
             throw new UserNotOwnerException("User with id " + ownerId + " does not have OWNER role");
         }

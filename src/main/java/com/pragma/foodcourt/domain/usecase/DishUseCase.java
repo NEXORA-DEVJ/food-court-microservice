@@ -4,9 +4,11 @@ import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
-import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
+import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -17,22 +19,25 @@ public class DishUseCase implements IDishServicePort {
     private final IDishPersistencePort dishPersistencePort;
     private final IRestaurantPersistencePort restaurantPersistencePort;
     private final ICategoryPersistencePort categoryPersistencePort;
+    private final IAuthenticatedUserPort authenticatedUserPort;
 
     public DishUseCase(
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
-            ICategoryPersistencePort categoryPersistencePort
+            ICategoryPersistencePort categoryPersistencePort,
+            IAuthenticatedUserPort authenticatedUserPort
     ) {
         this.dishPersistencePort = dishPersistencePort;
         this.restaurantPersistencePort = restaurantPersistencePort;
         this.categoryPersistencePort = categoryPersistencePort;
+        this.authenticatedUserPort = authenticatedUserPort;
     }
 
     @Override
     public Dish createDish(Dish dish) {
 
         validateDishFields(dish);
-        validateRestaurantExists(dish.getRestaurantId());
+        validateRestaurantOwnership(dish.getRestaurantId());
         validateCategoryExists(dish.getCategoryId());
 
         dish.setActive(true);
@@ -48,6 +53,8 @@ public class DishUseCase implements IDishServicePort {
 
         Dish existingDish = dishPersistencePort.findById(dishId)
                 .orElseThrow(() -> new DishNotFoundException("Dish with id " + dishId + " was not found"));
+
+        validateRestaurantOwnership(existingDish.getRestaurantId());
 
         if (price != null) {
 
@@ -127,11 +134,14 @@ public class DishUseCase implements IDishServicePort {
         }
     }
 
-    private void validateRestaurantExists(Long restaurantId) {
+    private void validateRestaurantOwnership(Long restaurantId) {
 
-        if (restaurantPersistencePort.findById(restaurantId).isEmpty()) {
+        Restaurant restaurant = restaurantPersistencePort.findById(restaurantId)
+                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found"));
 
-            throw new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found");
+        if (!authenticatedUserPort.getAuthenticatedUserId().equals(restaurant.getOwnerId())) {
+
+            throw new NotRestaurantOwnerException(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE);
         }
     }
 
