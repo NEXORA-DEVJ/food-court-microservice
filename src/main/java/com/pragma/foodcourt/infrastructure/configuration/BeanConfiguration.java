@@ -2,6 +2,7 @@ package com.pragma.foodcourt.infrastructure.configuration;
 
 import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
+import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -26,9 +27,11 @@ public class BeanConfiguration {
     public IDishServicePort dishServicePort(
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
-            ICategoryPersistencePort categoryPersistencePort
+            ICategoryPersistencePort categoryPersistencePort,
+            IAuthenticatedUserPort authenticatedUserPort
     ){
 
-        return new DishUseCase(dishPersistencePort, restaurantPersistencePort, categoryPersistencePort);
+        return new DishUseCase(dishPersistencePort, restaurantPersistencePort,
+                categoryPersistencePort, authenticatedUserPort);
     }
 }

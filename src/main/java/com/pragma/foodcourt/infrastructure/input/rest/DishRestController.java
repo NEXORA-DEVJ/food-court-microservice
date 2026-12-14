@@ -31,7 +31,8 @@ public class DishRestController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Dish created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid dish data"),
-            @ApiResponse(responseCode = "404", description = "Restaurant or category not found")
+            @ApiResponse(responseCode = "403", description = "User is not the owner of the restaurant"),
+            @ApiResponse(responseCode = "404", description = "Restaurant or category not found"),
     })
     @PostMapping
     public ResponseEntity<DishResponseDto> createDish(
@@ -45,6 +46,7 @@ public class DishRestController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Dish updated successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid dish data or path id"),
+            @ApiResponse(responseCode = "403", description = "User is not the owner of the restaurant"),
             @ApiResponse(responseCode = "404", description = "Dish not found")
     })
     @PatchMapping("/{id}")
