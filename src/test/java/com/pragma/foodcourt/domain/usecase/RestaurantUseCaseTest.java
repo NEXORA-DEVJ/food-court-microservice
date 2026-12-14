@@ -5,6 +5,7 @@ import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -60,7 +62,7 @@ class RestaurantUseCaseTest {
     void shouldCreateRestaurantSuccessfullyWhenDataIsValid() {
 
         when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
-        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(DomainConstants.OWNER_ROLE_NAME));
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(RoleName.OWNER.name()));
         when(restaurantPersistencePort.saveRestaurant(any(Restaurant.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -79,7 +81,7 @@ class RestaurantUseCaseTest {
 
         validRestaurant.setName(validName);
         when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
-        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(DomainConstants.OWNER_ROLE_NAME));
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(RoleName.OWNER.name()));
         when(restaurantPersistencePort.saveRestaurant(any(Restaurant.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -95,7 +97,7 @@ class RestaurantUseCaseTest {
 
         validRestaurant.setPhone(validPhone);
         when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
-        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(DomainConstants.OWNER_ROLE_NAME));
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(RoleName.OWNER.name()));
         when(restaurantPersistencePort.saveRestaurant(any(Restaurant.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -200,11 +202,11 @@ class RestaurantUseCaseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CLIENT", "EMPLOYEE", "ADMIN"})
-    void shouldThrowUserNotOwnerExceptionWhenUserDoesNotHaveOwnerRole(String nonOwnerRole) {
+    @EnumSource(value = RoleName.class, names = "OWNER", mode = EnumSource.Mode.EXCLUDE)
+    void shouldThrowUserNotOwnerExceptionWhenUserDoesNotHaveOwnerRole(RoleName nonOwnerRole) {
 
         when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
-        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(nonOwnerRole));
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(nonOwnerRole.name()));
 
         assertThrows(UserNotOwnerException.class, () -> restaurantUseCase.createRestaurant(validRestaurant));
         verify(restaurantPersistencePort, never()).saveRestaurant(any());
@@ -215,7 +217,7 @@ class RestaurantUseCaseTest {
 
         validRestaurant.setName("a".repeat(DomainConstants.MAX_RESTAURANT_NAME_LENGTH));
         when(restaurantPersistencePort.existsByNit(validRestaurant.getNit())).thenReturn(false);
-        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(DomainConstants.OWNER_ROLE_NAME));
+        when(userExternalPort.findRoleByUserId(1L)).thenReturn(Optional.of(RoleName.OWNER.name()));
         when(restaurantPersistencePort.saveRestaurant(any(Restaurant.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Restaurant result = restaurantUseCase.createRestaurant(validRestaurant);

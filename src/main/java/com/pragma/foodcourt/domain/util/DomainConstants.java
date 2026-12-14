@@ -2,7 +2,6 @@ package com.pragma.foodcourt.domain.util;
 
 public final class DomainConstants {
 
-    public static final String OWNER_ROLE_NAME = "OWNER";
     public static final int MAX_PHONE_LENGTH = 13;
     public static final String NUMERIC_REGEX = "^[0-9]+$";
     public static final String PHONE_REGEX = "^\\+?[0-9]+$";

@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.infrastructure.output.feign.adapter;
 
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
+import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.infrastructure.output.feign.client.IUserFeignClient;
 import com.pragma.foodcourt.infrastructure.output.feign.dto.UserFeignResponseDto;
 import feign.FeignException;
@@ -53,13 +54,13 @@ class UserFeignAdapterTest {
 
         UserFeignResponseDto responseDto = new UserFeignResponseDto();
         responseDto.setId(USER_ID);
-        responseDto.setRole("OWNER");
+        responseDto.setRole(RoleName.OWNER.name());
         when(userFeignClient.findUserById(USER_ID)).thenReturn(responseDto);
 
         Optional<String> result = userFeignAdapter.findRoleByUserId(USER_ID);
 
         assertTrue(result.isPresent());
-        assertEquals("OWNER", result.get());
+        assertEquals(RoleName.OWNER.name(), result.get());
         verify(userFeignClient, times(1)).findUserById(USER_ID);
     }
 
