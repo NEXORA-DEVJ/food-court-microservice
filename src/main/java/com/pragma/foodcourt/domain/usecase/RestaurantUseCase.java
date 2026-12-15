@@ -4,6 +4,7 @@ import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
 import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.domain.model.Restaurant;
 import com.pragma.foodcourt.domain.model.RoleName;
@@ -30,6 +31,18 @@ public class RestaurantUseCase implements IRestaurantServicePort {
         validateOwnerRole(restaurant.getOwnerId());
 
         return restaurantPersistencePort.saveRestaurant(restaurant);
+    }
+
+    @Override
+    public Restaurant findRestaurantById(Long id){
+
+        if (id == null || id <= 0){
+
+            throw new InvalidRestaurantDataException("Restaurant id must be a positive number");
+        }
+
+        return restaurantPersistencePort.findById(id)
+                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + id + " was not found"));
     }
 
     private void validateRestaurantFields(Restaurant restaurant) {

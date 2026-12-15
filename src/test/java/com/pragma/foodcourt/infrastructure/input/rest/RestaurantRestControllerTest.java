@@ -7,6 +7,7 @@ import com.pragma.foodcourt.domain.exception.ExternalServiceException;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
 import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RestaurantRestControllerTest {
 
     private static final String CREATE_RESTAURANT_URL = "/api/v1/restaurants";
+    private static final String FIND_RESTAURANT_URL = "/api/v1/restaurants/{id}";
 
     @Mock
     private IRestaurantHandler restaurantHandler;
@@ -184,5 +187,40 @@ class RestaurantRestControllerTest {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.statusCode").value(503))
                 .andExpect(jsonPath("$.message").value("Error communicating with users service"));
+    }
+
+    @Test
+    void shouldReturnOkWhenRestaurantExists() throws Exception {
+
+        when(restaurantHandler.findRestaurantById(1L)).thenReturn(responseDto);
+
+        mockMvc.perform(get(FIND_RESTAURANT_URL, 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.ownerId").value(1L));
+
+        verify(restaurantHandler, times(1)).findRestaurantById(1L);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenRestaurantDoesNotExist() throws Exception {
+
+        when(restaurantHandler.findRestaurantById(99L))
+                .thenThrow(new RestaurantNotFoundException("Restaurant with id 99 was not found"));
+
+        mockMvc.perform(get(FIND_RESTAURANT_URL, 99L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.statusCode").value(404))
+                .andExpect(jsonPath("$.message").value("Restaurant with id 99 was not found"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRestaurantIdIsNotANumber() throws Exception {
+
+        mockMvc.perform(get(FIND_RESTAURANT_URL, "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400));
+
+        verifyNoInteractions(restaurantHandler);
     }
 }
