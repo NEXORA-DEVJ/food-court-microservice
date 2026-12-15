@@ -6,4 +6,6 @@ import com.pragma.foodcourt.application.dto.response.RestaurantResponseDto;
 public interface IRestaurantHandler {
 
     RestaurantResponseDto createRestaurant(CreateRestaurantRequestDto createRestaurantRequestDto);
+
+    RestaurantResponseDto findRestaurantById(Long id);
 }

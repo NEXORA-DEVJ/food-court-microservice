@@ -93,4 +93,19 @@ class RestaurantHandlerTest {
         verify(restaurantServicePort, times(1)).createRestaurant(mappedRestaurant);
         verify(restaurantResponseMapper, times(1)).toResponseDto(createdRestaurant);
     }
+
+    @Test
+    void shouldOrchestrateRestaurantSearchByIdSuccessfully() {
+
+        when(restaurantServicePort.findRestaurantById(1L)).thenReturn(createdRestaurant);
+        when(restaurantResponseMapper.toResponseDto(createdRestaurant)).thenReturn(expectedResponseDto);
+
+        RestaurantResponseDto actualResponse = restaurantHandler.findRestaurantById(1L);
+
+        assertNotNull(actualResponse);
+        assertEquals(1L, actualResponse.getId());
+        assertEquals(1L, actualResponse.getOwnerId());
+        verify(restaurantServicePort, times(1)).findRestaurantById(1L);
+        verify(restaurantResponseMapper, times(1)).toResponseDto(createdRestaurant);
+    }
 }

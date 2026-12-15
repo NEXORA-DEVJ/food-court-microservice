@@ -22,8 +22,19 @@ public class RestaurantHandler implements IRestaurantHandler {
 
     @Override
     public RestaurantResponseDto createRestaurant(CreateRestaurantRequestDto createRestaurantRequestDto) {
+
         Restaurant restaurant = restaurantRequestMapper.toRestaurant(createRestaurantRequestDto);
         Restaurant createdRestaurant = restaurantServicePort.createRestaurant(restaurant);
+
         return restaurantResponseMapper.toResponseDto(createdRestaurant);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RestaurantResponseDto findRestaurantById(Long id) {
+
+        Restaurant foundRestaurant = restaurantServicePort.findRestaurantById(id);
+
+        return restaurantResponseMapper.toResponseDto(foundRestaurant);
     }
 }
