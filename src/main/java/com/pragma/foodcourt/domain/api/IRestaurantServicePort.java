@@ -5,4 +5,6 @@ import com.pragma.foodcourt.domain.model.Restaurant;
 public interface IRestaurantServicePort {
 
     Restaurant createRestaurant(Restaurant restaurant);
+
+    Restaurant findRestaurantById(Long id);
 }

@@ -3,6 +3,7 @@ package com.pragma.foodcourt.domain.usecase;
 import com.pragma.foodcourt.domain.exception.InvalidRestaurantDataException;
 import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.domain.model.Restaurant;
 import com.pragma.foodcourt.domain.model.RoleName;
@@ -255,5 +256,45 @@ class RestaurantUseCaseTest {
 
         assertThrows(InvalidRestaurantDataException.class, () -> restaurantUseCase.createRestaurant(validRestaurant));
         verifyNoInteractions(restaurantPersistencePort, userExternalPort);
+    }
+
+    @Test
+    void shouldFindRestaurantByIdWhenItExists() {
+
+        validRestaurant.setId(1L);
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(validRestaurant));
+
+        Restaurant foundRestaurant = restaurantUseCase.findRestaurantById(1L);
+
+        assertEquals(1L, foundRestaurant.getId());
+        assertEquals(1L, foundRestaurant.getOwnerId());
+        verify(restaurantPersistencePort, times(1)).findById(1L);
+    }
+
+    @Test
+    void shouldThrowRestaurantNotFoundExceptionWhenRestaurantDoesNotExist() {
+
+        when(restaurantPersistencePort.findById(99L)).thenReturn(Optional.empty());
+
+        RestaurantNotFoundException exception = assertThrows(
+                RestaurantNotFoundException.class,
+                () -> restaurantUseCase.findRestaurantById(99L)
+        );
+
+        assertEquals("Restaurant with id 99 was not found", exception.getMessage());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L})
+    void shouldThrowInvalidRestaurantDataExceptionWhenRestaurantIdIsNotPositive(Long invalidId) {
+
+        InvalidRestaurantDataException exception = assertThrows(
+                InvalidRestaurantDataException.class,
+                () -> restaurantUseCase.findRestaurantById(invalidId)
+        );
+
+        assertEquals("Restaurant id must be a positive number", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort);
     }
 }
