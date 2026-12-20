@@ -1,9 +1,8 @@
 package com.pragma.foodcourt.domain.exception;
 
-public class OwnerNotFoundException extends RuntimeException{
+public class OwnerNotFoundException extends ResourceNotFoundException {
 
-    public OwnerNotFoundException(String message){
-
+    public OwnerNotFoundException(String message) {
         super(message);
     }
 }
