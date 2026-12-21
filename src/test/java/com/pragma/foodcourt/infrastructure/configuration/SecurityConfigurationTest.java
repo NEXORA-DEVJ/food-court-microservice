@@ -27,6 +27,8 @@ class SecurityConfigurationTest {
     private static final String RESTAURANTS_URL = "/api/v1/restaurants";
     private static final String DISHES_URL = "/api/v1/dishes";
     private static final String DISH_BY_ID_URL = "/api/v1/dishes/{id}";
+    private static final String RESTAURANT_EMPLOYEES_URL = "/api/v1/restaurants/{restaurantId}/employees";
+    private static final Long RESTAURANT_ID = 1L;
     private static final String EMPTY_BODY = "{}";
     private static final Long USER_ID = 1L;
     private static final Long DISH_ID = 1L;
@@ -106,6 +108,26 @@ class SecurityConfigurationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(EMPTY_BODY))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenAdminTriesToAssignEmployee() throws Exception {
+
+        mockMvc.perform(post(RESTAURANT_EMPLOYEES_URL, RESTAURANT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.ADMIN))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetOwnerReachAssignEmployeeEndpoint() throws Exception {
+
+        mockMvc.perform(post(RESTAURANT_EMPLOYEES_URL, RESTAURANT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
     }
 
     private String bearerTokenFor(RoleName roleName) {
