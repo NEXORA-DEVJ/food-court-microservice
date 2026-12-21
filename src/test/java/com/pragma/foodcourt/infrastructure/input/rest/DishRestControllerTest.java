@@ -9,7 +9,7 @@ import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
-import com.pragma.foodcourt.domain.util.DomainConstants;
+import com.pragma.foodcourt.domain.util.DomainMessages;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -244,12 +244,12 @@ class DishRestControllerTest {
     void shouldReturnForbiddenWhenUserDoesNotOwnTheRestaurant() throws Exception {
 
         when(dishHandler.createDish(any(CreateDishRequestDto.class)))
-                .thenThrow(new NotRestaurantOwnerException(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE));
+                .thenThrow(new NotRestaurantOwnerException(DomainMessages.NOT_RESTAURANT_OWNER));
 
         mockMvc.perform(post(CREATE_DISH_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDto)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE));
+                .andExpect(jsonPath("$.message").value(DomainMessages.NOT_RESTAURANT_OWNER));
     }
 }

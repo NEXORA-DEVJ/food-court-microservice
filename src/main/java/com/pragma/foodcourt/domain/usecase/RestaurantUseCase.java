@@ -11,6 +11,9 @@ import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
+import com.pragma.foodcourt.domain.util.DomainMessages;
+import com.pragma.foodcourt.domain.util.FieldName;
+import com.pragma.foodcourt.domain.util.ResourceName;
 
 public class RestaurantUseCase implements IRestaurantServicePort {
 
@@ -36,79 +39,77 @@ public class RestaurantUseCase implements IRestaurantServicePort {
     @Override
     public Restaurant findRestaurantById(Long id){
 
-        if (id == null || id <= 0){
-
-            throw new InvalidRestaurantDataException("Restaurant id must be a positive number");
-        }
+        validatePositiveId(id, ResourceName.RESTAURANT);
 
         return restaurantPersistencePort.findById(id)
-                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + id + " was not found"));
+                .orElseThrow(() -> new RestaurantNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, id)));
     }
 
     private void validateRestaurantFields(Restaurant restaurant) {
 
         if (restaurant == null){
 
-            throw new InvalidRestaurantDataException("Restaurant data must not be null");
+            throw new InvalidRestaurantDataException(DomainMessages.nullData(ResourceName.RESTAURANT));
         }
 
         validateName(restaurant.getName());
         validateNit(restaurant.getNit());
-        validateRequiredText(restaurant.getAddress(), "Address is required");
-        validateMaxLength(restaurant.getAddress(), DomainConstants.MAX_ADDRESS_LENGTH, "Address");
+        validateRequiredText(restaurant.getAddress(), FieldName.ADDRESS);
+        validateMaxLength(restaurant.getAddress(), DomainConstants.MAX_ADDRESS_LENGTH, FieldName.ADDRESS);
         validatePhone(restaurant.getPhone());
-        validateRequiredText(restaurant.getUrlLogo(), "Logo URL is required");
-        validateMaxLength(restaurant.getUrlLogo(), DomainConstants.MAX_URL_LENGTH, "Logo URL");
-        validateOwnerId(restaurant.getOwnerId());
+        validateRequiredText(restaurant.getUrlLogo(), FieldName.LOGO_URL);
+        validateMaxLength(restaurant.getUrlLogo(), DomainConstants.MAX_URL_LENGTH, FieldName.LOGO_URL);
+        validatePositiveId(restaurant.getOwnerId(), ResourceName.OWNER);
     }
 
-    private void validateRequiredText(String value, String errorMessage){
+    private void validateRequiredText(String value, FieldName field){
 
-        if ( value == null || value.isBlank()){
+        if (value == null || value.isBlank()){
 
-            throw new InvalidRestaurantDataException(errorMessage);
+            throw new InvalidRestaurantDataException(DomainMessages.requiredField(field));
         }
     }
 
     private void validateName(String name){
 
-        validateRequiredText(name, "Name is required");
-        validateMaxLength(name, DomainConstants.MAX_RESTAURANT_NAME_LENGTH, "Restaurant name");
+        validateRequiredText(name, FieldName.RESTAURANT_NAME);
+        validateMaxLength(name, DomainConstants.MAX_RESTAURANT_NAME_LENGTH, FieldName.RESTAURANT_NAME);
 
         if (name.trim().matches(DomainConstants.NUMERIC_REGEX)){
 
-            throw new InvalidRestaurantDataException("Restaurant name cannot contain only digits");
+            throw new InvalidRestaurantDataException(DomainMessages.RESTAURANT_NAME_ONLY_DIGITS);
         }
     }
 
     private void validateNit(String nit) {
 
-        validateRequiredText(nit, "NIT is required");
-        validateMaxLength(nit, DomainConstants.MAX_NIT_LENGTH, "NIT");
+        validateRequiredText(nit, FieldName.NIT);
+        validateMaxLength(nit, DomainConstants.MAX_NIT_LENGTH, FieldName.NIT);
 
         if (!nit.matches(DomainConstants.NUMERIC_REGEX)) {
 
-            throw new InvalidRestaurantDataException("NIT must contain only digits");
+            throw new InvalidRestaurantDataException(DomainMessages.onlyDigits(FieldName.NIT));
         }
     }
 
     private void validatePhone(String phone) {
 
-        validateRequiredText(phone, "Phone is required");
+        validateRequiredText(phone, FieldName.PHONE);
         boolean isInvalidLength = phone.length() > DomainConstants.MAX_PHONE_LENGTH;
         boolean isInvalidFormat = !phone.matches(DomainConstants.PHONE_REGEX);
 
         if (isInvalidLength || isInvalidFormat) {
 
-            throw new InvalidRestaurantDataException("Phone must have at most 13 characters, digits only and optional leading '+'");
+            throw new InvalidRestaurantDataException(DomainMessages.invalidPhone(DomainConstants.MAX_PHONE_LENGTH));
         }
     }
 
-    private void validateOwnerId(Long ownerId) {
+    private void validatePositiveId(Long id, ResourceName resource) {
 
-        if (ownerId == null || ownerId <= 0) {
+        if (id == null || id <= 0) {
 
-            throw new InvalidRestaurantDataException("Owner id must be a positive number");
+            throw new InvalidRestaurantDataException(DomainMessages.invalidId(resource));
         }
     }
 
@@ -116,26 +117,26 @@ public class RestaurantUseCase implements IRestaurantServicePort {
 
         if (restaurantPersistencePort.existsByNit(restaurant.getNit())) {
 
-            throw new RestaurantAlreadyExistsException("A restaurant with this NIT already exists");
+            throw new RestaurantAlreadyExistsException(DomainMessages.NIT_ALREADY_EXISTS);
         }
     }
 
     private void validateOwnerRole(Long ownerId) {
 
         String userRole = userExternalPort.findRoleByUserId(ownerId)
-                .orElseThrow(() -> new OwnerNotFoundException("Owner user with id " + ownerId + " was not found"));
+                .orElseThrow(() -> new OwnerNotFoundException(DomainMessages.notFoundById(ResourceName.OWNER, ownerId)));
 
         if (!RoleName.OWNER.name().equalsIgnoreCase(userRole)) {
 
-            throw new UserNotOwnerException("User with id " + ownerId + " does not have OWNER role");
+            throw new UserNotOwnerException(DomainMessages.userWithoutRole(ownerId, RoleName.OWNER.name()));
         }
     }
 
-    private void validateMaxLength(String value, int maxLength, String fieldName){
+    private void validateMaxLength(String value, int maxLength, FieldName field){
 
         if (value.length() > maxLength){
 
-            throw new InvalidRestaurantDataException(fieldName + " must have at most " + maxLength + " characters");
+            throw new InvalidRestaurantDataException(DomainMessages.maxLengthExceeded(field, maxLength));
         }
     }
 }

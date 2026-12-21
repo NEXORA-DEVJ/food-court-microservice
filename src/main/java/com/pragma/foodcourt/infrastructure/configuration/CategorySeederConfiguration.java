@@ -13,22 +13,18 @@ public class CategorySeederConfiguration {
     public ApplicationRunner seedCategories(ICategoryRepository categoryRepository) {
 
         return args -> {
-            createCategoryIfNotFound(categoryRepository, "STARTER", "Appetizers and starter dishes");
-            createCategoryIfNotFound(categoryRepository, "MAIN_COURSE", "Main dishes and principal meals");
-            createCategoryIfNotFound(categoryRepository, "DESSERT", "Sweet treats and desserts");
-            createCategoryIfNotFound(categoryRepository, "BEVERAGE", "Cold and hot drinks");
+            for (DefaultCategory category : DefaultCategory.values()) {
+                createCategoryIfNotFound(categoryRepository, category);
+            }
         };
     }
 
-    private void createCategoryIfNotFound(
-            ICategoryRepository categoryRepository,
-            String name,
-            String description
-    ) {
-        if (categoryRepository.findByName(name).isEmpty()) {
+    private void createCategoryIfNotFound(ICategoryRepository categoryRepository, DefaultCategory category) {
+
+        if (categoryRepository.findByName(category.name()).isEmpty()) {
             CategoryEntity categoryEntity = new CategoryEntity();
-            categoryEntity.setName(name);
-            categoryEntity.setDescription(description);
+            categoryEntity.setName(category.name());
+            categoryEntity.setDescription(category.getDescription());
             categoryRepository.save(categoryEntity);
         }
     }

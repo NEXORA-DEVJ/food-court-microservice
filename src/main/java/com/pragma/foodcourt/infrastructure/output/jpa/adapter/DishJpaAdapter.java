@@ -4,6 +4,8 @@ import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
+import com.pragma.foodcourt.domain.util.DomainMessages;
+import com.pragma.foodcourt.domain.util.ResourceName;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.CategoryEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.DishEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.RestaurantEntity;
@@ -30,12 +32,10 @@ public class DishJpaAdapter implements IDishPersistencePort {
 
         CategoryEntity categoryEntity = categoryRepository.findById(dish.getCategoryId())
                 .orElseThrow(() -> new CategoryNotFoundException(
-                        "Category with id " + dish.getCategoryId() + " was not found"
-                ));
+                        DomainMessages.notFoundById(ResourceName.CATEGORY, dish.getCategoryId())));
         RestaurantEntity restaurantEntity = restaurantRepository.findById(dish.getRestaurantId())
                 .orElseThrow(() -> new RestaurantNotFoundException(
-                        "Restaurant with id " + dish.getRestaurantId() + " was not found"
-                ));
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, dish.getRestaurantId())));
 
         DishEntity dishEntity = dishEntityMapper.toEntity(dish);
         dishEntity.setCategory(categoryEntity);

@@ -49,7 +49,7 @@ public class DishRestController {
             @ApiResponse(responseCode = "403", description = "User is not the owner of the restaurant"),
             @ApiResponse(responseCode = "404", description = "Dish not found")
     })
-    @PatchMapping("/{id}")
+    @PatchMapping(ApiPaths.ID_SEGMENT)
     public ResponseEntity<DishResponseDto> updateDish(
             @PathVariable Long id,
             @RequestBody UpdateDishRequestDto updateDishRequestDto

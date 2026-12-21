@@ -1,0 +1,56 @@
+package com.pragma.foodcourt.domain.util;
+
+public final class DomainMessages {
+
+    public static final String INVALID_DISH_PRICE = "Dish price must be an integer greater than 0";
+    public static final String DISH_UPDATE_FIELDS_REQUIRED = "At least price or description must be provided";
+    public static final String DESCRIPTION_BLANK = "Description cannot be blank";
+    public static final String RESTAURANT_NAME_ONLY_DIGITS = "Restaurant name cannot contain only digits";
+    public static final String NIT_ALREADY_EXISTS = "A restaurant with this NIT already exists";
+    public static final String NOT_RESTAURANT_OWNER = "Only the owner of the restaurant can manage its dishes";
+
+    private static final String REQUIRED_FIELD = "%s is required";
+    private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";
+    private static final String ONLY_DIGITS = "%s must contain only digits";
+    private static final String INVALID_PHONE = "%s must have at most %d characters, digits only and optional leading '+'";
+    private static final String NULL_DATA = "%s data must not be null";
+    private static final String INVALID_ID = "%s id must be a positive number";
+    private static final String NOT_FOUND_BY_ID = "%s with id %d was not found";
+    private static final String USER_WITHOUT_ROLE = "User with id %d does not have %s role";
+
+    private DomainMessages() {
+        throw new IllegalStateException("Utility class");
+    }
+
+    public static String requiredField(FieldName field) {
+        return String.format(REQUIRED_FIELD, field.getLabel());
+    }
+
+    public static String maxLengthExceeded(FieldName field, int maxLength) {
+        return String.format(MAX_LENGTH_EXCEEDED, field.getLabel(), maxLength);
+    }
+
+    public static String onlyDigits(FieldName field) {
+        return String.format(ONLY_DIGITS, field.getLabel());
+    }
+
+    public static String invalidPhone(int maxLength) {
+        return String.format(INVALID_PHONE, FieldName.PHONE.getLabel(), maxLength);
+    }
+
+    public static String nullData(ResourceName resource) {
+        return String.format(NULL_DATA, resource.getLabel());
+    }
+
+    public static String invalidId(ResourceName resource) {
+        return String.format(INVALID_ID, resource.getLabel());
+    }
+
+    public static String notFoundById(ResourceName resource, Long id) {
+        return String.format(NOT_FOUND_BY_ID, resource.getLabel(), id);
+    }
+
+    public static String userWithoutRole(Long userId, String roleName) {
+        return String.format(USER_WITHOUT_ROLE, userId, roleName);
+    }
+}

@@ -48,7 +48,7 @@ public class RestaurantRestController {
             @ApiResponse(responseCode = "400", description = "Invalid restaurant id"),
             @ApiResponse(responseCode = "404", description = "Restaurant not found")
     })
-    @GetMapping("/{id}")
+    @GetMapping(ApiPaths.ID_SEGMENT)
     public ResponseEntity<RestaurantResponseDto> findRestaurantById(@PathVariable Long id) {
 
         return ResponseEntity.ok(restaurantHandler.findRestaurantById(id));
