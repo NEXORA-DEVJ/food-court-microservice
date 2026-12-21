@@ -1,9 +1,8 @@
 package com.pragma.foodcourt.domain.exception;
 
-public class InvalidDishDataException extends RuntimeException {
+public class InvalidDishDataException extends InvalidDataException {
 
-    public InvalidDishDataException(String message){
-
+    public InvalidDishDataException(String message) {
         super(message);
     }
 }
