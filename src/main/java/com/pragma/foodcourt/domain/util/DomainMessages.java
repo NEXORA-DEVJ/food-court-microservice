@@ -8,6 +8,8 @@ public final class DomainMessages {
     public static final String RESTAURANT_NAME_ONLY_DIGITS = "Restaurant name cannot contain only digits";
     public static final String NIT_ALREADY_EXISTS = "A restaurant with this NIT already exists";
     public static final String NOT_RESTAURANT_OWNER = "Only the owner of the restaurant can manage its dishes";
+    public static final String NOT_RESTAURANT_OWNER_FOR_EMPLOYEES = "Only the owner of the restaurant can assign its employees";
+    public static final String EMPLOYEE_ALREADY_ASSIGNED = "Employee is already assigned to a restaurant";
 
     private static final String REQUIRED_FIELD = "%s is required";
     private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";
