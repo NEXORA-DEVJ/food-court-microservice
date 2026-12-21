@@ -15,6 +15,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UserFeignAdapter implements IUserExternalPort {
 
+    private static final String USER_NOT_FOUND_LOG_MESSAGE = "User with id {} was not found in users microservice";
+    private static final String COMMUNICATION_ERROR_LOG_MESSAGE =
+            "Error communicating with users microservice for user id {}";
+    private static final String USERS_SERVICE_UNAVAILABLE_MESSAGE = "Error communicating with users service";
+
     private final IUserFeignClient userFeignClient;
 
     @Override
@@ -28,14 +33,14 @@ public class UserFeignAdapter implements IUserExternalPort {
 
         } catch (FeignException.NotFound exception) {
 
-            log.warn("User with id {} was not found in users microservice", userId, exception);
+            log.warn(USER_NOT_FOUND_LOG_MESSAGE, userId, exception);
 
             return Optional.empty();
 
         } catch (FeignException exception) {
 
-            log.error("Error communicating with users microservice for user id {}", userId, exception);
-            throw new ExternalServiceException("Error communicating with users service");
+            log.error(COMMUNICATION_ERROR_LOG_MESSAGE, userId, exception);
+            throw new ExternalServiceException(USERS_SERVICE_UNAVAILABLE_MESSAGE);
         }
     }
 }
