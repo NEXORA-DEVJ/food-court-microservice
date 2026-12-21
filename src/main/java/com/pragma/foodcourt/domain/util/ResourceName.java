@@ -5,7 +5,8 @@ public enum ResourceName {
     DISH("Dish"),
     RESTAURANT("Restaurant"),
     CATEGORY("Category"),
-    OWNER("Owner");
+    OWNER("Owner"),
+    EMPLOYEE("Employee");
 
     private final String label;
 
