@@ -1,0 +1,23 @@
+package com.pragma.foodcourt.domain.util;
+
+public enum FieldName {
+
+    DISH_NAME("Dish name"),
+    DESCRIPTION("Description"),
+    IMAGE_URL("Image URL"),
+    RESTAURANT_NAME("Restaurant name"),
+    NIT("NIT"),
+    ADDRESS("Address"),
+    PHONE("Phone"),
+    LOGO_URL("Logo URL");
+
+    private final String label;
+
+    FieldName(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() {
+        return label;
+    }
+}

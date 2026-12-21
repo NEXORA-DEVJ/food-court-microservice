@@ -13,6 +13,9 @@ import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
+import com.pragma.foodcourt.domain.util.DomainMessages;
+import com.pragma.foodcourt.domain.util.FieldName;
+import com.pragma.foodcourt.domain.util.ResourceName;
 
 public class DishUseCase implements IDishServicePort {
 
@@ -48,11 +51,11 @@ public class DishUseCase implements IDishServicePort {
     @Override
     public Dish updateDish(Long dishId, Integer price, String description) {
 
-        validatePositiveId(dishId, "Dish id must be a positive number");
+        validatePositiveId(dishId, ResourceName.DISH);
         validateUpdateFields(price, description);
 
         Dish existingDish = dishPersistencePort.findById(dishId)
-                .orElseThrow(() -> new DishNotFoundException("Dish with id " + dishId + " was not found"));
+                .orElseThrow(() -> new DishNotFoundException(DomainMessages.notFoundById(ResourceName.DISH, dishId)));
 
         validateRestaurantOwnership(existingDish.getRestaurantId());
 
@@ -73,25 +76,25 @@ public class DishUseCase implements IDishServicePort {
 
         if (dish == null) {
 
-            throw new InvalidDishDataException("Dish data must not be null");
+            throw new InvalidDishDataException(DomainMessages.nullData(ResourceName.DISH));
         }
 
-        validateRequiredText(dish.getName(), "Dish name is required");
-        validateMaxLength(dish.getName(), DomainConstants.MAX_DISH_NAME_LENGTH, "Dish name");
+        validateRequiredText(dish.getName(), FieldName.DISH_NAME);
+        validateMaxLength(dish.getName(), DomainConstants.MAX_DISH_NAME_LENGTH, FieldName.DISH_NAME);
         validatePrice(dish.getPrice());
-        validateRequiredText(dish.getDescription(), "Description is required");
-        validateMaxLength(dish.getDescription(), DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, "Description");
-        validateRequiredText(dish.getUrlImage(), "Image URL is required");
-        validateMaxLength(dish.getUrlImage(), DomainConstants.MAX_URL_LENGTH, "Image URL");
-        validatePositiveId(dish.getCategoryId(), "Category id must be a positive number");
-        validatePositiveId(dish.getRestaurantId(), "Restaurant id must be a positive number");
+        validateRequiredText(dish.getDescription(), FieldName.DESCRIPTION);
+        validateMaxLength(dish.getDescription(), DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, FieldName.DESCRIPTION);
+        validateRequiredText(dish.getUrlImage(), FieldName.IMAGE_URL);
+        validateMaxLength(dish.getUrlImage(), DomainConstants.MAX_URL_LENGTH, FieldName.IMAGE_URL);
+        validatePositiveId(dish.getCategoryId(), ResourceName.CATEGORY);
+        validatePositiveId(dish.getRestaurantId(), ResourceName.RESTAURANT);
     }
 
     private void validateUpdateFields(Integer price, String description) {
 
         if (price == null && description == null) {
 
-            throw new InvalidDishDataException("At least price or description must be provided");
+            throw new InvalidDishDataException(DomainMessages.DISH_UPDATE_FIELDS_REQUIRED);
         }
 
         if (price != null) {
@@ -103,18 +106,18 @@ public class DishUseCase implements IDishServicePort {
 
             if (description.isBlank()) {
 
-                throw new InvalidDishDataException("Description cannot be blank");
+                throw new InvalidDishDataException(DomainMessages.DESCRIPTION_BLANK);
             }
 
-            validateMaxLength(description, DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, "Description");
+            validateMaxLength(description, DomainConstants.MAX_DISH_DESCRIPTION_LENGTH, FieldName.DESCRIPTION);
         }
     }
 
-    private void validateRequiredText(String value, String errorMessage) {
+    private void validateRequiredText(String value, FieldName field) {
 
         if (value == null || value.isBlank()) {
 
-            throw new InvalidDishDataException(errorMessage);
+            throw new InvalidDishDataException(DomainMessages.requiredField(field));
         }
     }
 
@@ -122,26 +125,27 @@ public class DishUseCase implements IDishServicePort {
 
         if (price == null || price < DomainConstants.MIN_DISH_PRICE) {
 
-            throw new InvalidDishDataException("Dish price must be an integer greater than 0");
+            throw new InvalidDishDataException(DomainMessages.INVALID_DISH_PRICE);
         }
     }
 
-    private void validatePositiveId(Long id, String errorMessage) {
+    private void validatePositiveId(Long id, ResourceName resource) {
 
         if (id == null || id <= 0) {
 
-            throw new InvalidDishDataException(errorMessage);
+            throw new InvalidDishDataException(DomainMessages.invalidId(resource));
         }
     }
 
     private void validateRestaurantOwnership(Long restaurantId) {
 
         Restaurant restaurant = restaurantPersistencePort.findById(restaurantId)
-                .orElseThrow(() -> new RestaurantNotFoundException("Restaurant with id " + restaurantId + " was not found"));
+                .orElseThrow(() -> new RestaurantNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, restaurantId)));
 
         if (!authenticatedUserPort.getAuthenticatedUserId().equals(restaurant.getOwnerId())) {
 
-            throw new NotRestaurantOwnerException(DomainConstants.NOT_RESTAURANT_OWNER_MESSAGE);
+            throw new NotRestaurantOwnerException(DomainMessages.NOT_RESTAURANT_OWNER);
         }
     }
 
@@ -149,15 +153,15 @@ public class DishUseCase implements IDishServicePort {
 
         if (categoryPersistencePort.findById(categoryId).isEmpty()) {
 
-            throw new CategoryNotFoundException("Category with id " + categoryId + " was not found");
+            throw new CategoryNotFoundException(DomainMessages.notFoundById(ResourceName.CATEGORY, categoryId));
         }
     }
 
-    private void validateMaxLength(String value, int maxLength, String fieldName){
+    private void validateMaxLength(String value, int maxLength, FieldName field){
 
         if (value.length() > maxLength){
 
-            throw new InvalidDishDataException(fieldName + " must have at most " + maxLength + " characters");
+            throw new InvalidDishDataException(DomainMessages.maxLengthExceeded(field, maxLength));
         }
     }
 }

@@ -13,7 +13,6 @@ public final class DomainConstants {
     public static final int MAX_RESTAURANT_NAME_LENGTH = 100;
     public static final int MAX_NIT_LENGTH = 30;
     public static final int MAX_ADDRESS_LENGTH = 150;
-    public static final String NOT_RESTAURANT_OWNER_MESSAGE = "Only the owner of the restaurant can manage its dishes";
 
     private DomainConstants() {
         throw new IllegalStateException("Utility class");
