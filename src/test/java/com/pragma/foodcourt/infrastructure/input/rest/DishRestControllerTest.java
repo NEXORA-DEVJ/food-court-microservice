@@ -2,6 +2,7 @@ package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
+import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.foodcourt.application.handler.IDishHandler;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
@@ -38,6 +39,8 @@ class DishRestControllerTest {
 
     private static final String CREATE_DISH_URL = "/api/v1/dishes";
     private static final String UPDATE_DISH_URL = "/api/v1/dishes/{id}";
+    private static final String DISH_STATUS_URL = "/api/v1/dishes/{id}/status";
+    private static final String EMPTY_BODY = "{}";
 
     @Mock
     private IDishHandler dishHandler;
@@ -249,6 +252,69 @@ class DishRestControllerTest {
         mockMvc.perform(post(CREATE_DISH_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDto)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(DomainMessages.NOT_RESTAURANT_OWNER));
+    }
+
+    @Test
+    void shouldReturnOkWhenDishStatusChangeIsValid() throws Exception {
+
+        UpdateDishStatusRequestDto statusRequestDto = new UpdateDishStatusRequestDto();
+        statusRequestDto.setActive(false);
+        responseDto.setActive(false);
+
+        when(dishHandler.changeDishStatus(eq(10L), any(UpdateDishStatusRequestDto.class))).thenReturn(responseDto);
+
+        mockMvc.perform(patch(DISH_STATUS_URL, 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(statusRequestDto)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10L))
+                .andExpect(jsonPath("$.active").value(false));
+
+        verify(dishHandler, times(1)).changeDishStatus(eq(10L), any(UpdateDishStatusRequestDto.class));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenActiveStatusIsMissing() throws Exception {
+
+        mockMvc.perform(patch(DISH_STATUS_URL, 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("active: Active status is required"));
+
+        verifyNoInteractions(dishHandler);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDishDoesNotExistOnStatusChange() throws Exception {
+
+        UpdateDishStatusRequestDto statusRequestDto = new UpdateDishStatusRequestDto();
+        statusRequestDto.setActive(false);
+
+        when(dishHandler.changeDishStatus(eq(99L), any(UpdateDishStatusRequestDto.class)))
+                .thenThrow(new DishNotFoundException("Dish with id 99 was not found"));
+
+        mockMvc.perform(patch(DISH_STATUS_URL, 99L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(statusRequestDto)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Dish with id 99 was not found"));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenUserDoesNotOwnTheRestaurantOnStatusChange() throws Exception {
+
+        UpdateDishStatusRequestDto statusRequestDto = new UpdateDishStatusRequestDto();
+        statusRequestDto.setActive(false);
+
+        when(dishHandler.changeDishStatus(eq(10L), any(UpdateDishStatusRequestDto.class)))
+                .thenThrow(new NotRestaurantOwnerException(DomainMessages.NOT_RESTAURANT_OWNER));
+
+        mockMvc.perform(patch(DISH_STATUS_URL, 10L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(statusRequestDto)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value(DomainMessages.NOT_RESTAURANT_OWNER));
     }
