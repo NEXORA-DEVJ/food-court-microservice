@@ -17,6 +17,7 @@ public final class RequestValidationMessages {
     public static final String LOGO_URL_REQUIRED = "Logo URL" + REQUIRED_SUFFIX;
     public static final String OWNER_ID_REQUIRED = "Owner id" + REQUIRED_SUFFIX;
     public static final String EMPLOYEE_ID_REQUIRED = "Employee id" + REQUIRED_SUFFIX;
+    public static final String ACTIVE_STATUS_REQUIRED = "Active status" + REQUIRED_SUFFIX;
 
     private RequestValidationMessages() {
         throw new IllegalStateException("Utility class");

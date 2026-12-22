@@ -2,6 +2,7 @@ package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
+import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.foodcourt.application.handler.IDishHandler;
 import com.pragma.foodcourt.application.mapper.IDishRequestMapper;
@@ -37,6 +38,14 @@ public class DishHandler implements IDishHandler {
                 updateDishRequestDto.getPrice(),
                 updateDishRequestDto.getDescription()
         );
+
+        return dishResponseMapper.toResponseDto(updatedDish);
+    }
+
+    @Override
+    public DishResponseDto changeDishStatus(Long dishId, UpdateDishStatusRequestDto updateDishStatusRequestDto) {
+
+        Dish updatedDish = dishServicePort.changeDishStatus(dishId, updateDishStatusRequestDto.getActive());
 
         return dishResponseMapper.toResponseDto(updatedDish);
     }
