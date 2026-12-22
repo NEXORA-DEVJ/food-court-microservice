@@ -54,10 +54,7 @@ public class DishUseCase implements IDishServicePort {
         validatePositiveId(dishId, ResourceName.DISH);
         validateUpdateFields(price, description);
 
-        Dish existingDish = dishPersistencePort.findById(dishId)
-                .orElseThrow(() -> new DishNotFoundException(DomainMessages.notFoundById(ResourceName.DISH, dishId)));
-
-        validateRestaurantOwnership(existingDish.getRestaurantId());
+        Dish existingDish = findDishOwnedByAuthenticatedUser(dishId);
 
         if (price != null) {
 
@@ -70,6 +67,36 @@ public class DishUseCase implements IDishServicePort {
         }
 
         return dishPersistencePort.saveDish(existingDish);
+    }
+
+    @Override
+    public Dish changeDishStatus(Long dishId, Boolean active) {
+
+        validatePositiveId(dishId, ResourceName.DISH);
+        validateActiveStatus(active);
+
+        Dish existingDish = findDishOwnedByAuthenticatedUser(dishId);
+        existingDish.setActive(active);
+
+        return dishPersistencePort.saveDish(existingDish);
+    }
+
+    private Dish findDishOwnedByAuthenticatedUser(Long dishId) {
+
+        Dish existingDish = dishPersistencePort.findById(dishId)
+                .orElseThrow(() -> new DishNotFoundException(DomainMessages.notFoundById(ResourceName.DISH, dishId)));
+
+        validateRestaurantOwnership(existingDish.getRestaurantId());
+
+        return existingDish;
+    }
+
+    private void validateActiveStatus(Boolean active) {
+
+        if (active == null) {
+
+            throw new InvalidDishDataException(DomainMessages.requiredField(FieldName.ACTIVE_STATUS));
+        }
     }
 
     private void validateDishFields(Dish dish) {

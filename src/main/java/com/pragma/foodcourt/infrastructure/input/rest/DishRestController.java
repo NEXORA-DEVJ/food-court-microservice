@@ -2,6 +2,7 @@ package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
+import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.foodcourt.application.handler.IDishHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,5 +56,20 @@ public class DishRestController {
             @RequestBody UpdateDishRequestDto updateDishRequestDto
     ) {
         return ResponseEntity.ok(dishHandler.updateDish(id, updateDishRequestDto));
+    }
+
+    @Operation(summary = "Enable or disable a dish on the menu")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Dish status changed successfully"),
+            @ApiResponse(responseCode = "400", description = "Missing active status or invalid path id"),
+            @ApiResponse(responseCode = "403", description = "User is not the owner of the restaurant"),
+            @ApiResponse(responseCode = "404", description = "Dish not found")
+    })
+    @PatchMapping(ApiPaths.STATUS_SEGMENT)
+    public ResponseEntity<DishResponseDto> changeDishStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateDishStatusRequestDto updateDishStatusRequestDto
+    ) {
+        return ResponseEntity.ok(dishHandler.changeDishStatus(id, updateDishStatusRequestDto));
     }
 }

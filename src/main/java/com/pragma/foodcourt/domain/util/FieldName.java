@@ -9,7 +9,8 @@ public enum FieldName {
     NIT("NIT"),
     ADDRESS("Address"),
     PHONE("Phone"),
-    LOGO_URL("Logo URL");
+    LOGO_URL("Logo URL"),
+    ACTIVE_STATUS("Active status");
 
     private final String label;
 

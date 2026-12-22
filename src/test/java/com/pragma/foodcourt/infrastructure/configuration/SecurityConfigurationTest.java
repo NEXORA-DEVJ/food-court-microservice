@@ -27,6 +27,7 @@ class SecurityConfigurationTest {
     private static final String RESTAURANTS_URL = "/api/v1/restaurants";
     private static final String DISHES_URL = "/api/v1/dishes";
     private static final String DISH_BY_ID_URL = "/api/v1/dishes/{id}";
+    private static final String DISH_STATUS_URL = "/api/v1/dishes/{id}/status";
     private static final String RESTAURANT_EMPLOYEES_URL = "/api/v1/restaurants/{restaurantId}/employees";
     private static final Long RESTAURANT_ID = 1L;
     private static final String EMPTY_BODY = "{}";
@@ -124,6 +125,35 @@ class SecurityConfigurationTest {
     void shouldLetOwnerReachAssignEmployeeEndpoint() throws Exception {
 
         mockMvc.perform(post(RESTAURANT_EMPLOYEES_URL, RESTAURANT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenChangingDishStatusWithoutToken() throws Exception {
+
+        mockMvc.perform(patch(DISH_STATUS_URL, DISH_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenEmployeeTriesToChangeDishStatus() throws Exception {
+
+        mockMvc.perform(patch(DISH_STATUS_URL, DISH_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(EMPTY_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetOwnerReachChangeDishStatusEndpoint() throws Exception {
+
+        mockMvc.perform(patch(DISH_STATUS_URL, DISH_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(EMPTY_BODY))

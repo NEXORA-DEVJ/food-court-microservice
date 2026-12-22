@@ -2,6 +2,7 @@ package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
+import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
 import com.pragma.foodcourt.application.mapper.IDishRequestMapper;
 import com.pragma.foodcourt.application.mapper.IDishResponseMapper;
@@ -15,7 +16,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -142,5 +145,29 @@ class DishHandlerTest {
         verify(dishServicePort, times(1))
                 .updateDish(1L, 32000, "Doble carne artesanal con queso cheddar");
         verify(dishResponseMapper, times(1)).toResponseDto(updatedDish);
+    }
+
+    @Test
+    void shouldOrchestrateDishStatusChangeSuccessfully() {
+
+        UpdateDishStatusRequestDto statusRequestDto = new UpdateDishStatusRequestDto();
+        statusRequestDto.setActive(false);
+
+        Dish disabledDish = new Dish();
+        disabledDish.setId(1L);
+        disabledDish.setActive(false);
+
+        DishResponseDto disabledResponseDto = new DishResponseDto();
+        disabledResponseDto.setId(1L);
+        disabledResponseDto.setActive(false);
+
+        when(dishServicePort.changeDishStatus(1L, false)).thenReturn(disabledDish);
+        when(dishResponseMapper.toResponseDto(disabledDish)).thenReturn(disabledResponseDto);
+
+        DishResponseDto actualResponse = dishHandler.changeDishStatus(1L, statusRequestDto);
+
+        assertSame(disabledResponseDto, actualResponse);
+        assertFalse(actualResponse.isActive());
+        verify(dishServicePort, times(1)).changeDishStatus(1L, false);
     }
 }

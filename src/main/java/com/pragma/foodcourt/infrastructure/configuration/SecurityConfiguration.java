@@ -46,6 +46,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, ApiPaths.RESTAURANT_EMPLOYEES).hasRole(RoleName.OWNER.name())
                         .requestMatchers(HttpMethod.POST, ApiPaths.DISHES).hasRole(RoleName.OWNER.name())
                         .requestMatchers(HttpMethod.PATCH, ApiPaths.ANY_DISH).hasRole(RoleName.OWNER.name())
+                        .requestMatchers(HttpMethod.PATCH, ApiPaths.DISH_STATUS).hasRole(RoleName.OWNER.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(restAuthenticationEntryPoint)
