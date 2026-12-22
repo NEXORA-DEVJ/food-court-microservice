@@ -390,6 +390,75 @@ class DishUseCaseTest {
         verify(dishPersistencePort, never()).saveDish(any(Dish.class));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shouldChangeDishStatusWhenOwnerOwnsTheRestaurant(boolean newStatus) {
+
+        validDish.setId(10L);
+        validDish.setActive(!newStatus);
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        givenRestaurantOwnedByAuthenticatedUser();
+        when(dishPersistencePort.saveDish(any(Dish.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Dish result = dishUseCase.changeDishStatus(10L, newStatus);
+
+        assertEquals(newStatus, result.isActive());
+        assertEquals(25000, result.getPrice());
+        assertEquals("Carne artesanal de res con queso cheddar y papas", result.getDescription());
+        verify(dishPersistencePort, times(1)).saveDish(validDish);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -3L})
+    void shouldThrowInvalidDishDataExceptionWhenDishIdIsInvalidOnStatusChange(Long invalidDishId) {
+
+        InvalidDishDataException exception = assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.changeDishStatus(invalidDishId, false)
+        );
+
+        assertEquals("Dish id must be a positive number", exception.getMessage());
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowInvalidDishDataExceptionWhenActiveStatusIsNull() {
+
+        InvalidDishDataException exception = assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.changeDishStatus(10L, null)
+        );
+
+        assertEquals("Active status is required", exception.getMessage());
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @Test
+    void shouldThrowDishNotFoundExceptionWhenDishDoesNotExistOnStatusChange() {
+
+        when(dishPersistencePort.findById(99L)).thenReturn(Optional.empty());
+
+        DishNotFoundException exception = assertThrows(
+                DishNotFoundException.class,
+                () -> dishUseCase.changeDishStatus(99L, false)
+        );
+
+        assertEquals("Dish with id 99 was not found", exception.getMessage());
+        verify(dishPersistencePort, never()).saveDish(any(Dish.class));
+    }
+
+    @Test
+    void shouldThrowNotRestaurantOwnerExceptionWhenChangingStatusOfDishOfAnotherRestaurant() {
+
+        when(dishPersistencePort.findById(10L)).thenReturn(Optional.of(validDish));
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OTHER_USER_ID);
+
+        assertThrows(NotRestaurantOwnerException.class, () -> dishUseCase.changeDishStatus(10L, false));
+        verify(dishPersistencePort, never()).saveDish(any(Dish.class));
+    }
+
     private void givenRestaurantOwnedByAuthenticatedUser() {
 
         when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
