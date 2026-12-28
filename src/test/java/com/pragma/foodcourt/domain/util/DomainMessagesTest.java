@@ -41,4 +41,11 @@ class DomainMessagesTest {
         assertEquals("User with id 7 does not have OWNER role",
                 DomainMessages.userWithoutRole(RESOURCE_ID, RoleName.OWNER.name()));
     }
+
+    @Test
+    void shouldBuildMinimumValueMessageWithFieldLabelAndMinimum() {
+
+        assertEquals("Page size must be greater than or equal to 1",
+                DomainMessages.minimumValue(FieldName.PAGE_SIZE, DomainConstants.MIN_PAGE_SIZE));
+    }
 }

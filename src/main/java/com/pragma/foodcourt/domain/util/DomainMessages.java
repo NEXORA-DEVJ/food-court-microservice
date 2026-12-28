@@ -19,6 +19,7 @@ public final class DomainMessages {
     private static final String INVALID_ID = "%s id must be a positive number";
     private static final String NOT_FOUND_BY_ID = "%s with id %d was not found";
     private static final String USER_WITHOUT_ROLE = "User with id %d does not have %s role";
+    private static final String MINIMUM_VALUE = "%s must be greater than or equal to %d";
 
     private DomainMessages() {
         throw new IllegalStateException("Utility class");
@@ -54,5 +55,9 @@ public final class DomainMessages {
 
     public static String userWithoutRole(Long userId, String roleName) {
         return String.format(USER_WITHOUT_ROLE, userId, roleName);
+    }
+
+    public static String minimumValue(FieldName field, int minimum) {
+        return String.format(MINIMUM_VALUE, field.getLabel(), minimum);
     }
 }

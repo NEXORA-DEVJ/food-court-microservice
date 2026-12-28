@@ -6,6 +6,7 @@ import com.pragma.foodcourt.domain.exception.OwnerNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.model.Restaurant;
 import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -13,6 +14,7 @@ import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
 import com.pragma.foodcourt.domain.util.DomainMessages;
 import com.pragma.foodcourt.domain.util.FieldName;
+import com.pragma.foodcourt.domain.util.PaginationValidator;
 import com.pragma.foodcourt.domain.util.ResourceName;
 
 public class RestaurantUseCase implements IRestaurantServicePort {
@@ -44,6 +46,14 @@ public class RestaurantUseCase implements IRestaurantServicePort {
         return restaurantPersistencePort.findById(id)
                 .orElseThrow(() -> new RestaurantNotFoundException(
                         DomainMessages.notFoundById(ResourceName.RESTAURANT, id)));
+    }
+
+    @Override
+    public PageResult<Restaurant> findAllRestaurants(Integer pageNumber, Integer pageSize) {
+
+        PaginationValidator.validate(pageNumber, pageSize);
+
+        return restaurantPersistencePort.findAllOrderedByName(pageNumber, pageSize);
     }
 
     private void validateRestaurantFields(Restaurant restaurant) {
