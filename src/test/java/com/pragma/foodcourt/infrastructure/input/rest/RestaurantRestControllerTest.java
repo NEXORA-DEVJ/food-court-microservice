@@ -10,6 +10,10 @@ import com.pragma.foodcourt.domain.exception.RestaurantAlreadyExistsException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.exception.UserNotOwnerException;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
+import com.pragma.foodcourt.application.dto.response.RestaurantSummaryResponseDto;
+import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +40,7 @@ class RestaurantRestControllerTest {
 
     private static final String CREATE_RESTAURANT_URL = "/api/v1/restaurants";
     private static final String FIND_RESTAURANT_URL = "/api/v1/restaurants/{id}";
+    private static final String LIST_RESTAURANTS_URL = "/api/v1/restaurants";
 
     @Mock
     private IRestaurantHandler restaurantHandler;
@@ -222,5 +227,68 @@ class RestaurantRestControllerTest {
                 .andExpect(jsonPath("$.statusCode").value(400));
 
         verifyNoInteractions(restaurantHandler);
+    }
+
+    @Test
+    void shouldReturnOkWithRestaurantPageWhenListingRestaurants() throws Exception {
+
+        when(restaurantHandler.findAllRestaurants(1, 5)).thenReturn(buildSummaryPage());
+
+        mockMvc.perform(get(LIST_RESTAURANTS_URL).param("page", "1").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Arepas La 70"))
+                .andExpect(jsonPath("$.content[0].urlLogo").value("https://public.com/arepas.png"))
+                .andExpect(jsonPath("$.content[0].nit").doesNotExist())
+                .andExpect(jsonPath("$.pageNumber").value(1))
+                .andExpect(jsonPath("$.totalElements").value(6));
+
+        verify(restaurantHandler, times(1)).findAllRestaurants(1, 5);
+    }
+
+    @Test
+    void shouldUseDefaultPaginationWhenParametersAreMissing() throws Exception {
+
+        when(restaurantHandler.findAllRestaurants(0, 10)).thenReturn(buildSummaryPage());
+
+        mockMvc.perform(get(LIST_RESTAURANTS_URL))
+                .andExpect(status().isOk());
+
+        verify(restaurantHandler, times(1)).findAllRestaurants(0, 10);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPaginationIsInvalid() throws Exception {
+
+        when(restaurantHandler.findAllRestaurants(-1, 10))
+                .thenThrow(new InvalidPaginationException("Page number must be greater than or equal to 0"));
+
+        mockMvc.perform(get(LIST_RESTAURANTS_URL).param("page", "-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Page number must be greater than or equal to 0"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPageIsNotANumber() throws Exception {
+
+        mockMvc.perform(get(LIST_RESTAURANTS_URL).param("page", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400));
+
+        verifyNoInteractions(restaurantHandler);
+    }
+
+    private PageResponseDto<RestaurantSummaryResponseDto> buildSummaryPage() {
+
+        RestaurantSummaryResponseDto summary = new RestaurantSummaryResponseDto();
+        summary.setName("Arepas La 70");
+        summary.setUrlLogo("https://public.com/arepas.png");
+
+        PageResponseDto<RestaurantSummaryResponseDto> summaryPage = new PageResponseDto<>();
+        summaryPage.setContent(List.of(summary));
+        summaryPage.setPageNumber(1);
+        summaryPage.setPageSize(5);
+        summaryPage.setTotalElements(6L);
+        summaryPage.setTotalPages(2);
+        return summaryPage;
     }
 }

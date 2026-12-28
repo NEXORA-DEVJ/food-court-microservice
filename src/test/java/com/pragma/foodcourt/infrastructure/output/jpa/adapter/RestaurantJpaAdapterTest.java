@@ -10,6 +10,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import com.pragma.foodcourt.domain.model.PageResult;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import java.util.List;
 
 import java.util.Optional;
 
@@ -143,5 +148,37 @@ class RestaurantJpaAdapterTest {
 
         assertTrue(result.isEmpty());
         verify(restaurantRepository, times(1)).findById(restaurantId);
+    }
+
+    @Test
+    void shouldRequestRequestedPageOrderedByNameAndMapItToDomain() {
+
+        PageRequest expectedPageRequest = PageRequest.of(1, 2);
+        Page<RestaurantEntity> entityPage = new PageImpl<>(List.of(savedEntity), expectedPageRequest, 3L);
+        when(restaurantRepository.findAllByOrderByNameAsc(expectedPageRequest)).thenReturn(entityPage);
+        when(restaurantEntityMapper.toRestaurant(savedEntity)).thenReturn(expectedRestaurant);
+
+        PageResult<Restaurant> result = restaurantJpaAdapter.findAllOrderedByName(1, 2);
+
+        assertEquals(List.of(expectedRestaurant), result.getContent());
+        assertEquals(1, result.getPageNumber());
+        assertEquals(2, result.getPageSize());
+        assertEquals(3L, result.getTotalElements());
+        assertEquals(2, result.getTotalPages());
+        verify(restaurantRepository, times(1)).findAllByOrderByNameAsc(expectedPageRequest);
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenRepositoryHasNoRestaurants() {
+
+        PageRequest expectedPageRequest = PageRequest.of(0, 10);
+        when(restaurantRepository.findAllByOrderByNameAsc(expectedPageRequest))
+                .thenReturn(new PageImpl<>(List.of(), expectedPageRequest, 0L));
+
+        PageResult<Restaurant> result = restaurantJpaAdapter.findAllOrderedByName(0, 10);
+
+        assertTrue(result.getContent().isEmpty());
+        assertEquals(0L, result.getTotalElements());
+        assertEquals(0, result.getTotalPages());
     }
 }

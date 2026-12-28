@@ -6,6 +6,11 @@ import com.pragma.foodcourt.application.mapper.IRestaurantRequestMapper;
 import com.pragma.foodcourt.application.mapper.IRestaurantResponseMapper;
 import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
 import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
+import com.pragma.foodcourt.application.dto.response.RestaurantSummaryResponseDto;
+import com.pragma.foodcourt.domain.model.PageResult;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -107,5 +112,20 @@ class RestaurantHandlerTest {
         assertEquals(1L, actualResponse.getOwnerId());
         verify(restaurantServicePort, times(1)).findRestaurantById(1L);
         verify(restaurantResponseMapper, times(1)).toResponseDto(createdRestaurant);
+    }
+
+    @Test
+    void shouldOrchestrateRestaurantListingSuccessfully() {
+
+        PageResult<Restaurant> restaurantPage = new PageResult<>(List.of(createdRestaurant), 0, 10, 1L, 1);
+        PageResponseDto<RestaurantSummaryResponseDto> expectedPage = new PageResponseDto<>();
+        when(restaurantServicePort.findAllRestaurants(0, 10)).thenReturn(restaurantPage);
+        when(restaurantResponseMapper.toSummaryPageResponseDto(restaurantPage)).thenReturn(expectedPage);
+
+        PageResponseDto<RestaurantSummaryResponseDto> actualPage = restaurantHandler.findAllRestaurants(0, 10);
+
+        assertSame(expectedPage, actualPage);
+        verify(restaurantServicePort, times(1)).findAllRestaurants(0, 10);
+        verify(restaurantResponseMapper, times(1)).toSummaryPageResponseDto(restaurantPage);
     }
 }

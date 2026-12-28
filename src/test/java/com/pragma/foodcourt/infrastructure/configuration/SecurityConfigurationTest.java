@@ -11,6 +11,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import javax.crypto.SecretKey;
 import java.time.Instant;
@@ -158,6 +159,29 @@ class SecurityConfigurationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(EMPTY_BODY))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenListingRestaurantsWithoutToken() throws Exception {
+
+        mockMvc.perform(get(RESTAURANTS_URL))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOwnerTriesToListRestaurants() throws Exception {
+
+        mockMvc.perform(get(RESTAURANTS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetClientListRestaurants() throws Exception {
+
+        mockMvc.perform(get(RESTAURANTS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
+                .andExpect(status().isOk());
     }
 
     private String bearerTokenFor(RoleName roleName) {

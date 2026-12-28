@@ -10,6 +10,9 @@ import com.pragma.foodcourt.domain.model.RoleName;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
+import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
+import com.pragma.foodcourt.domain.model.PageResult;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MockitoExtension.class)
 class RestaurantUseCaseTest {
@@ -295,6 +300,55 @@ class RestaurantUseCaseTest {
         );
 
         assertEquals("Restaurant id must be a positive number", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort);
+    }
+
+    @Test
+    void shouldReturnRestaurantsPageOrderedByNameFromPersistence() {
+
+        PageResult<Restaurant> expectedPage = new PageResult<>(List.of(validRestaurant), 0, 10, 1L, 1);
+        when(restaurantPersistencePort.findAllOrderedByName(0, 10)).thenReturn(expectedPage);
+
+        PageResult<Restaurant> actualPage = restaurantUseCase.findAllRestaurants(0, 10);
+
+        assertSame(expectedPage, actualPage);
+        verify(restaurantPersistencePort, times(1)).findAllOrderedByName(0, 10);
+        verifyNoInteractions(userExternalPort);
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenThereAreNoRestaurants() {
+
+        PageResult<Restaurant> emptyPage = new PageResult<>(List.of(), 0, 10, 0L, 0);
+        when(restaurantPersistencePort.findAllOrderedByName(0, 10)).thenReturn(emptyPage);
+
+        PageResult<Restaurant> actualPage = restaurantUseCase.findAllRestaurants(0, 10);
+
+        assertTrue(actualPage.getContent().isEmpty());
+        assertEquals(0L, actualPage.getTotalElements());
+    }
+
+    @Test
+    void shouldRejectNegativePageNumberWithoutQueryingPersistence() {
+
+        InvalidPaginationException exception = assertThrows(
+                InvalidPaginationException.class,
+                () -> restaurantUseCase.findAllRestaurants(-1, 10)
+        );
+
+        assertEquals("Page number must be greater than or equal to 0", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort);
+    }
+
+    @Test
+    void shouldRejectPageSizeLowerThanOneWithoutQueryingPersistence() {
+
+        InvalidPaginationException exception = assertThrows(
+                InvalidPaginationException.class,
+                () -> restaurantUseCase.findAllRestaurants(0, 0)
+        );
+
+        assertEquals("Page size must be greater than or equal to 1", exception.getMessage());
         verifyNoInteractions(restaurantPersistencePort);
     }
 }
