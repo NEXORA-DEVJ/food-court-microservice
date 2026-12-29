@@ -2,6 +2,7 @@ package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
+import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -9,13 +10,16 @@ import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
 import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
 import com.pragma.foodcourt.domain.util.DomainMessages;
 import com.pragma.foodcourt.domain.util.FieldName;
+import com.pragma.foodcourt.domain.util.PaginationValidator;
 import com.pragma.foodcourt.domain.util.ResourceName;
 
 import java.time.LocalDateTime;
@@ -29,17 +33,20 @@ public class OrderUseCase implements IOrderServicePort {
     private final IOrderPersistencePort orderPersistencePort;
     private final IDishPersistencePort dishPersistencePort;
     private final IRestaurantPersistencePort restaurantPersistencePort;
+    private final IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort;
     private final IAuthenticatedUserPort authenticatedUserPort;
 
     public OrderUseCase(
             IOrderPersistencePort orderPersistencePort,
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
+            IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
             IAuthenticatedUserPort authenticatedUserPort
     ) {
         this.orderPersistencePort = orderPersistencePort;
         this.dishPersistencePort = dishPersistencePort;
         this.restaurantPersistencePort = restaurantPersistencePort;
+        this.restaurantEmployeePersistencePort = restaurantEmployeePersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
     }
 
@@ -59,6 +66,34 @@ public class OrderUseCase implements IOrderServicePort {
         order.setEmployeeId(null);
 
         return orderPersistencePort.saveOrder(order);
+    }
+
+    @Override
+    public PageResult<Order> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize) {
+
+        validateStatusFilter(status);
+        PaginationValidator.validate(pageNumber, pageSize);
+
+        Long restaurantId = findRestaurantIdOfAuthenticatedEmployee();
+
+        return orderPersistencePort.findByRestaurantAndStatus(restaurantId, status, pageNumber, pageSize);
+    }
+
+    private void validateStatusFilter(OrderStatus status) {
+
+        if (status == null) {
+
+            throw new InvalidOrderDataException(DomainMessages.requiredField(FieldName.ORDER_STATUS));
+        }
+    }
+
+    private Long findRestaurantIdOfAuthenticatedEmployee() {
+
+        Long employeeId = authenticatedUserPort.getAuthenticatedUserId();
+
+        return restaurantEmployeePersistencePort.findByEmployeeId(employeeId)
+                .orElseThrow(() -> new EmployeeWithoutRestaurantException(DomainMessages.EMPLOYEE_WITHOUT_RESTAURANT))
+                .getRestaurantId();
     }
 
     private void validateOrderFields(Order order) {

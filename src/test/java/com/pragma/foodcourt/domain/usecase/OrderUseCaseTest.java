@@ -1,6 +1,8 @@
 package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
+import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
+import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -8,10 +10,13 @@ import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
 import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.model.Restaurant;
+import com.pragma.foodcourt.domain.model.RestaurantEmployee;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +37,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +51,7 @@ import static org.mockito.Mockito.when;
 class OrderUseCaseTest {
 
     private static final Long CLIENT_ID = 9L;
+    private static final Long EMPLOYEE_ID = 20L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long OTHER_RESTAURANT_ID = 2L;
     private static final Long FIRST_DISH_ID = 10L;
@@ -58,6 +65,9 @@ class OrderUseCaseTest {
 
     @Mock
     private IRestaurantPersistencePort restaurantPersistencePort;
+
+    @Mock
+    private IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort;
 
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
@@ -331,6 +341,61 @@ class OrderUseCaseTest {
         assertEquals(OrderStatus.PENDING, createdOrder.getStatus());
         assertNull(createdOrder.getEmployeeId());
         assertFalse(createdOrder.getDishes().isEmpty());
+    }
+
+    @Test
+    void shouldListOrdersOfTheEmployeeRestaurantFilteredByStatus() {
+
+        PageResult<Order> expectedPage = new PageResult<>(List.of(new Order()), 0, 10, 1, 1);
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(EMPLOYEE_ID);
+        when(restaurantEmployeePersistencePort.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(Optional.of(new RestaurantEmployee(RESTAURANT_ID, EMPLOYEE_ID)));
+        when(orderPersistencePort.findByRestaurantAndStatus(RESTAURANT_ID, OrderStatus.PENDING, 0, 10))
+                .thenReturn(expectedPage);
+
+        PageResult<Order> actualPage = orderUseCase.findOrdersByStatus(OrderStatus.PENDING, 0, 10);
+
+        assertSame(expectedPage, actualPage);
+        verify(orderPersistencePort, times(1)).findByRestaurantAndStatus(RESTAURANT_ID, OrderStatus.PENDING, 0, 10);
+    }
+
+    @Test
+    void shouldThrowEmployeeWithoutRestaurantExceptionWhenEmployeeIsNotAssigned() {
+
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(EMPLOYEE_ID);
+        when(restaurantEmployeePersistencePort.findByEmployeeId(EMPLOYEE_ID)).thenReturn(Optional.empty());
+
+        EmployeeWithoutRestaurantException exception = assertThrows(
+                EmployeeWithoutRestaurantException.class,
+                () -> orderUseCase.findOrdersByStatus(OrderStatus.PENDING, 0, 10)
+        );
+
+        assertEquals("Employee is not assigned to any restaurant", exception.getMessage());
+        verifyNoInteractions(orderPersistencePort);
+    }
+
+    @Test
+    void shouldRejectListingWithoutStatus() {
+
+        InvalidOrderDataException exception = assertThrows(
+                InvalidOrderDataException.class,
+                () -> orderUseCase.findOrdersByStatus(null, 0, 10)
+        );
+
+        assertEquals("Order status is required", exception.getMessage());
+        verifyNoInteractions(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
+    }
+
+    @Test
+    void shouldRejectListingWithInvalidPagination() {
+
+        InvalidPaginationException exception = assertThrows(
+                InvalidPaginationException.class,
+                () -> orderUseCase.findOrdersByStatus(OrderStatus.READY, -1, 10)
+        );
+
+        assertEquals("Page number must be greater than or equal to 0", exception.getMessage());
+        verifyNoInteractions(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
     }
 
     private void givenClientWithoutOrderInProcess() {

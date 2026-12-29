@@ -57,10 +57,11 @@ public class BeanConfiguration {
             IOrderPersistencePort orderPersistencePort,
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
+            IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
             IAuthenticatedUserPort authenticatedUserPort
     ){
 
         return new OrderUseCase(orderPersistencePort, dishPersistencePort, restaurantPersistencePort,
-                authenticatedUserPort);
+                restaurantEmployeePersistencePort, authenticatedUserPort);
     }
 }

@@ -4,6 +4,7 @@ import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
 import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.DishEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.OrderDishEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.OrderEntity;
@@ -19,6 +20,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -108,6 +111,25 @@ class OrderJpaAdapterTest {
 
         assertEquals("Restaurant with id 1 was not found", exception.getMessage());
         verify(orderRepository, never()).save(any(OrderEntity.class));
+    }
+
+    @Test
+    void shouldReturnPageOfOrdersOfARestaurantByStatus() {
+
+        OrderEntity orderEntity = new OrderEntity();
+        Order mappedOrder = new Order();
+        PageRequest pageRequest = PageRequest.of(1, 5);
+        when(orderRepository.findAllByRestaurantIdAndStatusOrderByDateAsc(RESTAURANT_ID, OrderStatus.PENDING, pageRequest))
+                .thenReturn(new PageImpl<>(List.of(orderEntity), pageRequest, 6));
+        when(orderEntityMapper.toOrder(orderEntity)).thenReturn(mappedOrder);
+
+        PageResult<Order> result = orderJpaAdapter.findByRestaurantAndStatus(RESTAURANT_ID, OrderStatus.PENDING, 1, 5);
+
+        assertSame(mappedOrder, result.getContent().getFirst());
+        assertEquals(1, result.getPageNumber());
+        assertEquals(5, result.getPageSize());
+        assertEquals(6, result.getTotalElements());
+        assertEquals(2, result.getTotalPages());
     }
 
     @Test
