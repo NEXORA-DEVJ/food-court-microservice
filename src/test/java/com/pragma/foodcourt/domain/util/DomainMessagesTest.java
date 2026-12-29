@@ -48,4 +48,10 @@ class DomainMessagesTest {
         assertEquals("Page size must be greater than or equal to 1",
                 DomainMessages.minimumValue(FieldName.PAGE_SIZE, DomainConstants.MIN_PAGE_SIZE));
     }
+
+    @Test
+    void shouldBuildDishNotAvailableMessageWithDishId() {
+
+        assertEquals("Dish with id 7 is not available", DomainMessages.dishNotAvailable(RESOURCE_ID));
+    }
 }

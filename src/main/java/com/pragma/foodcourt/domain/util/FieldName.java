@@ -12,7 +12,8 @@ public enum FieldName {
     LOGO_URL("Logo URL"),
     ACTIVE_STATUS("Active status"),
     PAGE_NUMBER("Page number"),
-    PAGE_SIZE("Page size");
+    PAGE_SIZE("Page size"),
+    QUANTITY("Quantity");
 
     private final String label;
 

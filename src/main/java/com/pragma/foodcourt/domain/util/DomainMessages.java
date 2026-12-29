@@ -10,6 +10,10 @@ public final class DomainMessages {
     public static final String NOT_RESTAURANT_OWNER = "Only the owner of the restaurant can manage its dishes";
     public static final String NOT_RESTAURANT_OWNER_FOR_EMPLOYEES = "Only the owner of the restaurant can assign its employees";
     public static final String EMPLOYEE_ALREADY_ASSIGNED = "Employee is already assigned to a restaurant";
+    public static final String ORDER_DISHES_REQUIRED = "Order must contain at least one dish";
+    public static final String DUPLICATED_ORDER_DISH = "Each dish can appear only once in the order";
+    public static final String DISH_FROM_ANOTHER_RESTAURANT = "All dishes must belong to the selected restaurant";
+    public static final String ORDER_IN_PROCESS = "Client already has an order in process";
 
     private static final String REQUIRED_FIELD = "%s is required";
     private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";
@@ -20,6 +24,7 @@ public final class DomainMessages {
     private static final String NOT_FOUND_BY_ID = "%s with id %d was not found";
     private static final String USER_WITHOUT_ROLE = "User with id %d does not have %s role";
     private static final String MINIMUM_VALUE = "%s must be greater than or equal to %d";
+    private static final String DISH_NOT_AVAILABLE = "Dish with id %d is not available";
 
     private DomainMessages() {
         throw new IllegalStateException("Utility class");
@@ -59,5 +64,9 @@ public final class DomainMessages {
 
     public static String minimumValue(FieldName field, int minimum) {
         return String.format(MINIMUM_VALUE, field.getLabel(), minimum);
+    }
+
+    public static String dishNotAvailable(Long dishId) {
+        return String.format(DISH_NOT_AVAILABLE, dishId);
     }
 }
