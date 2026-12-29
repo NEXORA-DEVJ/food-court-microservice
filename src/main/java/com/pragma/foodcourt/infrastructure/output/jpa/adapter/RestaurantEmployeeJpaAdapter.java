@@ -13,6 +13,8 @@ import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepo
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 @RequiredArgsConstructor
 public class RestaurantEmployeeJpaAdapter implements IRestaurantEmployeePersistencePort {
@@ -39,5 +41,12 @@ public class RestaurantEmployeeJpaAdapter implements IRestaurantEmployeePersiste
     public boolean existsByEmployeeId(Long employeeId) {
 
         return restaurantEmployeeRepository.existsByEmployeeId(employeeId);
+    }
+
+    @Override
+    public Optional<RestaurantEmployee> findByEmployeeId(Long employeeId) {
+
+        return restaurantEmployeeRepository.findByEmployeeId(employeeId)
+                .map(restaurantEmployeeEntityMapper::toRestaurantEmployee);
     }
 }

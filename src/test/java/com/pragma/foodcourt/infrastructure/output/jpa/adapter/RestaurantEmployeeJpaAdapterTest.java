@@ -91,4 +91,25 @@ class RestaurantEmployeeJpaAdapterTest {
 
         assertTrue(restaurantEmployeeJpaAdapter.existsByEmployeeId(EMPLOYEE_ID));
     }
+
+    @Test
+    void shouldFindTheRestaurantLinkOfAnEmployee() {
+
+        RestaurantEmployeeEntity foundEntity = new RestaurantEmployeeEntity();
+        RestaurantEmployee expectedEmployee = new RestaurantEmployee(RESTAURANT_ID, EMPLOYEE_ID);
+        when(restaurantEmployeeRepository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(Optional.of(foundEntity));
+        when(restaurantEmployeeEntityMapper.toRestaurantEmployee(foundEntity)).thenReturn(expectedEmployee);
+
+        Optional<RestaurantEmployee> result = restaurantEmployeeJpaAdapter.findByEmployeeId(EMPLOYEE_ID);
+
+        assertSame(expectedEmployee, result.orElseThrow());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenEmployeeHasNoRestaurant() {
+
+        when(restaurantEmployeeRepository.findByEmployeeId(EMPLOYEE_ID)).thenReturn(Optional.empty());
+
+        assertTrue(restaurantEmployeeJpaAdapter.findByEmployeeId(EMPLOYEE_ID).isEmpty());
+    }
 }

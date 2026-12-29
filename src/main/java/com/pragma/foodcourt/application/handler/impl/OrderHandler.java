@@ -2,11 +2,14 @@ package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
 import com.pragma.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.model.Order;
+import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,5 +29,14 @@ public class OrderHandler implements IOrderHandler {
         Order order = orderRequestMapper.toOrder(createOrderRequestDto);
         Order createdOrder = orderServicePort.createOrder(order);
         return orderResponseMapper.toResponseDto(createdOrder);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDto<OrderResponseDto> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize) {
+
+        PageResult<Order> orderPage = orderServicePort.findOrdersByStatus(status, pageNumber, pageSize);
+
+        return orderResponseMapper.toPageResponseDto(orderPage);
     }
 }

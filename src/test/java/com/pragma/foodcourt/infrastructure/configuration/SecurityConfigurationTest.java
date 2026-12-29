@@ -239,6 +239,33 @@ class SecurityConfigurationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void shouldReturnUnauthorizedWhenListingOrdersWithoutToken() throws Exception {
+
+        mockMvc.perform(get(ORDERS_URL).param("status", "PENDING"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenClientTriesToListOrders() throws Exception {
+
+        mockMvc.perform(get(ORDERS_URL)
+                        .param("status", "PENDING")
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.ACCESS_DENIED_MESSAGE));
+    }
+
+    @Test
+    void shouldLetEmployeeReachListOrdersEndpoint() throws Exception {
+
+        mockMvc.perform(get(ORDERS_URL)
+                        .param("status", "PENDING")
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
+    }
+
     private String bearerTokenFor(RoleName roleName) {
 
         String token = Jwts.builder()

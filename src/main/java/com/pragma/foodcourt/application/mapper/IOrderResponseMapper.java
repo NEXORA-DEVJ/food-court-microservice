@@ -1,7 +1,9 @@
 package com.pragma.foodcourt.application.mapper;
 
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.domain.model.Order;
+import com.pragma.foodcourt.domain.model.PageResult;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 
@@ -13,4 +15,6 @@ import org.mapstruct.ReportingPolicy;
 public interface IOrderResponseMapper {
 
     OrderResponseDto toResponseDto(Order order);
+
+    PageResponseDto<OrderResponseDto> toPageResponseDto(PageResult<Order> orderPage);
 }

@@ -13,7 +13,8 @@ public enum FieldName {
     ACTIVE_STATUS("Active status"),
     PAGE_NUMBER("Page number"),
     PAGE_SIZE("Page size"),
-    QUANTITY("Quantity");
+    QUANTITY("Quantity"),
+    ORDER_STATUS("Order status");
 
     private final String label;
 

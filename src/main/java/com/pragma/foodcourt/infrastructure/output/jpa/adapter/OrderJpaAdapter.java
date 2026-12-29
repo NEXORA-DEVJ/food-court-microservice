@@ -4,6 +4,7 @@ import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
 import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.foodcourt.domain.util.DomainMessages;
 import com.pragma.foodcourt.domain.util.ResourceName;
@@ -15,6 +16,8 @@ import com.pragma.foodcourt.infrastructure.output.jpa.repository.IDishRepository
 import com.pragma.foodcourt.infrastructure.output.jpa.repository.IOrderRepository;
 import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -47,6 +50,24 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
     public boolean existsByClientIdAndStatusIn(Long clientId, List<OrderStatus> statuses) {
 
         return orderRepository.existsByClientIdAndStatusIn(clientId, statuses);
+    }
+
+    @Override
+    public PageResult<Order> findByRestaurantAndStatus(Long restaurantId, OrderStatus status, int pageNumber, int pageSize) {
+
+        Page<OrderEntity> orderPage = orderRepository.findAllByRestaurantIdAndStatusOrderByDateAsc(
+                restaurantId,
+                status,
+                PageRequest.of(pageNumber, pageSize)
+        );
+
+        return new PageResult<>(
+                orderPage.getContent().stream().map(orderEntityMapper::toOrder).toList(),
+                orderPage.getNumber(),
+                orderPage.getSize(),
+                orderPage.getTotalElements(),
+                orderPage.getTotalPages()
+        );
     }
 
     private OrderDishEntity toOrderDishEntity(OrderEntity orderEntity, OrderDish orderDish) {
