@@ -10,6 +10,7 @@ public final class ApiPaths {
     public static final String DISH_STATUS = DISHES + STATUS_SEGMENT;
     public static final String RESTAURANT_EMPLOYEES = RESTAURANTS + "/{restaurantId}/employees";
     public static final String RESTAURANT_DISHES = RESTAURANTS + "/{restaurantId}/dishes";
+    public static final String ORDERS = "/api/v1/orders";
 
     private ApiPaths() {
         throw new IllegalStateException("Utility class");
