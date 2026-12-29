@@ -7,7 +7,10 @@ import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
 import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
+import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,6 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OrderRestControllerTest {
 
     private static final String ORDERS_URL = "/api/v1/orders";
+    private static final String ORDER_ASSIGNMENT_URL = "/api/v1/orders/{id}/assign";
+    private static final Long ORDER_ID = 15L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long DISH_ID = 10L;
 
@@ -197,6 +203,66 @@ class OrderRestControllerTest {
         mockMvc.perform(get(ORDERS_URL).param("status", "PENDING"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
+    }
+
+    @Test
+    void shouldReturnOkWithAssignedOrder() throws Exception {
+
+        OrderResponseDto assignedOrder = buildOrderResponse();
+        assignedOrder.setStatus(OrderStatus.IN_PREPARATION);
+        assignedOrder.setEmployeeId(20L);
+        when(orderHandler.assignOrder(ORDER_ID)).thenReturn(assignedOrder);
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(15))
+                .andExpect(jsonPath("$.status").value("IN_PREPARATION"))
+                .andExpect(jsonPath("$.employeeId").value(20));
+
+        verify(orderHandler, times(1)).assignOrder(ORDER_ID);
+    }
+
+    @Test
+    void shouldReturnConflictWhenOrderIsNotPending() throws Exception {
+
+        when(orderHandler.assignOrder(ORDER_ID))
+                .thenThrow(new OrderNotPendingException("Only pending orders can be assigned"));
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Only pending orders can be assigned"));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOrderBelongsToAnotherRestaurant() throws Exception {
+
+        when(orderHandler.assignOrder(ORDER_ID))
+                .thenThrow(new OrderFromAnotherRestaurantException("Order belongs to another restaurant"));
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Order belongs to another restaurant"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenOrderToAssignDoesNotExist() throws Exception {
+
+        when(orderHandler.assignOrder(99L))
+                .thenThrow(new OrderNotFoundException("Order with id 99 was not found"));
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, 99L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Order with id 99 was not found"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenOrderIdIsNotANumber() throws Exception {
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid path or query parameter format"));
+
+        verifyNoInteractions(orderHandler);
     }
 
     private OrderResponseDto buildOrderResponse() {
