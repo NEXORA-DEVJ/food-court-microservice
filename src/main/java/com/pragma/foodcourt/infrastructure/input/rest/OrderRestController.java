@@ -2,7 +2,9 @@ package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
+import com.pragma.foodcourt.domain.model.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -11,9 +13,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -37,5 +41,20 @@ public class OrderRestController {
     ) {
         OrderResponseDto createdOrder = orderHandler.createOrder(createOrderRequestDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdOrder);
+    }
+
+    @Operation(summary = "List the orders of the employee's restaurant filtered by status, paginated")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Page of orders, empty content when there are none"),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid status, page number or page size"),
+            @ApiResponse(responseCode = "403", description = "Employee is not assigned to any restaurant")
+    })
+    @GetMapping
+    public ResponseEntity<PageResponseDto<OrderResponseDto>> findOrdersByStatus(
+            @RequestParam OrderStatus status,
+            @RequestParam(name = PaginationParams.PAGE, defaultValue = PaginationParams.DEFAULT_PAGE) Integer page,
+            @RequestParam(name = PaginationParams.SIZE, defaultValue = PaginationParams.DEFAULT_SIZE) Integer size
+    ) {
+        return ResponseEntity.ok(orderHandler.findOrdersByStatus(status, page, size));
     }
 }

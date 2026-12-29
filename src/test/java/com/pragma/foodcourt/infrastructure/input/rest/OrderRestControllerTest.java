@@ -4,7 +4,9 @@ import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
 import com.pragma.foodcourt.application.dto.request.OrderDishRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderDishResponseDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
+import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
@@ -22,8 +24,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -129,6 +134,69 @@ class OrderRestControllerTest {
                         .content(objectMapper.writeValueAsString(requestDto)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Client already has an order in process"));
+    }
+
+    @Test
+    void shouldReturnOkWithPageOfOrdersFilteredByStatus() throws Exception {
+
+        PageResponseDto<OrderResponseDto> page = new PageResponseDto<>();
+        page.setContent(List.of(buildOrderResponse()));
+        page.setPageNumber(1);
+        page.setPageSize(5);
+        page.setTotalElements(6);
+        page.setTotalPages(2);
+        when(orderHandler.findOrdersByStatus(OrderStatus.PENDING, 1, 5)).thenReturn(page);
+
+        mockMvc.perform(get(ORDERS_URL)
+                        .param("status", "PENDING")
+                        .param("page", "1")
+                        .param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(15))
+                .andExpect(jsonPath("$.content[0].dishes[0].quantity").value(2))
+                .andExpect(jsonPath("$.pageNumber").value(1))
+                .andExpect(jsonPath("$.totalElements").value(6));
+    }
+
+    @Test
+    void shouldUseDefaultPaginationWhenOnlyStatusIsGiven() throws Exception {
+
+        when(orderHandler.findOrdersByStatus(OrderStatus.READY, 0, 10)).thenReturn(new PageResponseDto<>());
+
+        mockMvc.perform(get(ORDERS_URL).param("status", "READY"))
+                .andExpect(status().isOk());
+
+        verify(orderHandler, times(1)).findOrdersByStatus(OrderStatus.READY, 0, 10);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenStatusIsMissing() throws Exception {
+
+        mockMvc.perform(get(ORDERS_URL))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(orderHandler);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenStatusIsNotAValidOne() throws Exception {
+
+        mockMvc.perform(get(ORDERS_URL).param("status", "COOKING"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid path or query parameter format"));
+
+        verifyNoInteractions(orderHandler);
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenEmployeeHasNoRestaurant() throws Exception {
+
+        when(orderHandler.findOrdersByStatus(OrderStatus.PENDING, 0, 10))
+                .thenThrow(new EmployeeWithoutRestaurantException("Employee is not assigned to any restaurant"));
+
+        mockMvc.perform(get(ORDERS_URL).param("status", "PENDING"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
     }
 
     private OrderResponseDto buildOrderResponse() {
