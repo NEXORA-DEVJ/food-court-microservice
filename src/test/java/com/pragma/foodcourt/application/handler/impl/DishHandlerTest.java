@@ -4,16 +4,20 @@ import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.mapper.IDishRequestMapper;
 import com.pragma.foodcourt.application.mapper.IDishResponseMapper;
 import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.PageResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -169,5 +173,20 @@ class DishHandlerTest {
         assertSame(disabledResponseDto, actualResponse);
         assertFalse(actualResponse.isActive());
         verify(dishServicePort, times(1)).changeDishStatus(1L, false);
+    }
+
+    @Test
+    void shouldOrchestrateRestaurantDishListingSuccessfully() {
+
+        PageResult<Dish> dishPage = new PageResult<>(List.of(createdDish), 0, 10, 1L, 1);
+        PageResponseDto<DishResponseDto> expectedPage = new PageResponseDto<>();
+        when(dishServicePort.findDishesByRestaurant(1L, 3L, 0, 10)).thenReturn(dishPage);
+        when(dishResponseMapper.toPageResponseDto(dishPage)).thenReturn(expectedPage);
+
+        PageResponseDto<DishResponseDto> actualPage = dishHandler.findDishesByRestaurant(1L, 3L, 0, 10);
+
+        assertSame(expectedPage, actualPage);
+        verify(dishServicePort, times(1)).findDishesByRestaurant(1L, 3L, 0, 10);
+        verify(dishResponseMapper, times(1)).toPageResponseDto(dishPage);
     }
 }

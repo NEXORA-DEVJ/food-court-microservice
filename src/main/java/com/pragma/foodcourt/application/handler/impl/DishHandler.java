@@ -4,11 +4,13 @@ import com.pragma.foodcourt.application.dto.request.CreateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishRequestDto;
 import com.pragma.foodcourt.application.dto.request.UpdateDishStatusRequestDto;
 import com.pragma.foodcourt.application.dto.response.DishResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IDishHandler;
 import com.pragma.foodcourt.application.mapper.IDishRequestMapper;
 import com.pragma.foodcourt.application.mapper.IDishResponseMapper;
 import com.pragma.foodcourt.domain.api.IDishServicePort;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,5 +50,18 @@ public class DishHandler implements IDishHandler {
         Dish updatedDish = dishServicePort.changeDishStatus(dishId, updateDishStatusRequestDto.getActive());
 
         return dishResponseMapper.toResponseDto(updatedDish);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDto<DishResponseDto> findDishesByRestaurant(
+            Long restaurantId,
+            Long categoryId,
+            Integer pageNumber,
+            Integer pageSize
+    ) {
+        PageResult<Dish> dishPage = dishServicePort.findDishesByRestaurant(restaurantId, categoryId, pageNumber, pageSize);
+
+        return dishResponseMapper.toPageResponseDto(dishPage);
     }
 }
