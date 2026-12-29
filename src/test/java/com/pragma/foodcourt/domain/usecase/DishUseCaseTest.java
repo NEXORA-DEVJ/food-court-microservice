@@ -3,15 +3,18 @@ package com.pragma.foodcourt.domain.usecase;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
+import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Category;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.model.Restaurant;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
+import java.util.List;
 import java.util.Optional;
 
 import com.pragma.foodcourt.domain.util.DomainConstants;
@@ -28,9 +31,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -457,6 +463,98 @@ class DishUseCaseTest {
 
         assertThrows(NotRestaurantOwnerException.class, () -> dishUseCase.changeDishStatus(10L, false));
         verify(dishPersistencePort, never()).saveDish(any(Dish.class));
+    }
+
+    @Test
+    void shouldListActiveDishesOfRestaurantWhenNoCategoryIsGiven() {
+
+        PageResult<Dish> expectedPage = new PageResult<>(List.of(validDish), 0, 10, 1L, 1);
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(dishPersistencePort.findActiveByRestaurant(1L, 0, 10)).thenReturn(expectedPage);
+
+        PageResult<Dish> actualPage = dishUseCase.findDishesByRestaurant(1L, null, 0, 10);
+
+        assertSame(expectedPage, actualPage);
+        verify(dishPersistencePort, never()).findActiveByRestaurantAndCategory(anyLong(), anyLong(), anyInt(), anyInt());
+        verifyNoInteractions(authenticatedUserPort, categoryPersistencePort);
+    }
+
+    @Test
+    void shouldFilterActiveDishesByCategoryWhenCategoryIsGiven() {
+
+        PageResult<Dish> expectedPage = new PageResult<>(List.of(validDish), 1, 5, 6L, 2);
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(dishPersistencePort.findActiveByRestaurantAndCategory(1L, 3L, 1, 5)).thenReturn(expectedPage);
+
+        PageResult<Dish> actualPage = dishUseCase.findDishesByRestaurant(1L, 3L, 1, 5);
+
+        assertSame(expectedPage, actualPage);
+        verify(dishPersistencePort, never()).findActiveByRestaurant(anyLong(), anyInt(), anyInt());
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenRestaurantHasNoActiveDishes() {
+
+        PageResult<Dish> emptyPage = new PageResult<>(List.of(), 0, 10, 0L, 0);
+        when(restaurantPersistencePort.findById(1L)).thenReturn(Optional.of(existingRestaurant));
+        when(dishPersistencePort.findActiveByRestaurant(1L, 0, 10)).thenReturn(emptyPage);
+
+        PageResult<Dish> actualPage = dishUseCase.findDishesByRestaurant(1L, null, 0, 10);
+
+        assertTrue(actualPage.getContent().isEmpty());
+    }
+
+    @Test
+    void shouldThrowRestaurantNotFoundExceptionWhenListingDishesOfMissingRestaurant() {
+
+        when(restaurantPersistencePort.findById(99L)).thenReturn(Optional.empty());
+
+        RestaurantNotFoundException exception = assertThrows(
+                RestaurantNotFoundException.class,
+                () -> dishUseCase.findDishesByRestaurant(99L, null, 0, 10)
+        );
+
+        assertEquals("Restaurant with id 99 was not found", exception.getMessage());
+        verifyNoInteractions(dishPersistencePort);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = {0L, -1L})
+    void shouldRejectInvalidRestaurantIdWhenListingDishes(Long invalidRestaurantId) {
+
+        InvalidDishDataException exception = assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.findDishesByRestaurant(invalidRestaurantId, null, 0, 10)
+        );
+
+        assertEquals("Restaurant id must be a positive number", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort, dishPersistencePort);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0L, -5L})
+    void shouldRejectInvalidCategoryIdWhenListingDishes(Long invalidCategoryId) {
+
+        InvalidDishDataException exception = assertThrows(
+                InvalidDishDataException.class,
+                () -> dishUseCase.findDishesByRestaurant(1L, invalidCategoryId, 0, 10)
+        );
+
+        assertEquals("Category id must be a positive number", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort, dishPersistencePort);
+    }
+
+    @Test
+    void shouldRejectInvalidPaginationWhenListingDishes() {
+
+        InvalidPaginationException exception = assertThrows(
+                InvalidPaginationException.class,
+                () -> dishUseCase.findDishesByRestaurant(1L, null, 0, 0)
+        );
+
+        assertEquals("Page size must be greater than or equal to 1", exception.getMessage());
+        verifyNoInteractions(restaurantPersistencePort, dishPersistencePort);
     }
 
     private void givenRestaurantOwnedByAuthenticatedUser() {

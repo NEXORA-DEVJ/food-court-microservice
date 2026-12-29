@@ -7,6 +7,7 @@ import com.pragma.foodcourt.domain.exception.InvalidDishDataException;
 import com.pragma.foodcourt.domain.exception.NotRestaurantOwnerException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.model.Restaurant;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
@@ -15,6 +16,7 @@ import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
 import com.pragma.foodcourt.domain.util.DomainMessages;
 import com.pragma.foodcourt.domain.util.FieldName;
+import com.pragma.foodcourt.domain.util.PaginationValidator;
 import com.pragma.foodcourt.domain.util.ResourceName;
 
 public class DishUseCase implements IDishServicePort {
@@ -81,6 +83,22 @@ public class DishUseCase implements IDishServicePort {
         return dishPersistencePort.saveDish(existingDish);
     }
 
+    @Override
+    public PageResult<Dish> findDishesByRestaurant(Long restaurantId, Long categoryId, Integer pageNumber, Integer pageSize) {
+
+        validatePositiveId(restaurantId, ResourceName.RESTAURANT);
+        validateOptionalCategoryId(categoryId);
+        PaginationValidator.validate(pageNumber, pageSize);
+        findExistingRestaurant(restaurantId);
+
+        if (categoryId == null) {
+
+            return dishPersistencePort.findActiveByRestaurant(restaurantId, pageNumber, pageSize);
+        }
+
+        return dishPersistencePort.findActiveByRestaurantAndCategory(restaurantId, categoryId, pageNumber, pageSize);
+    }
+
     private Dish findDishOwnedByAuthenticatedUser(Long dishId) {
 
         Dish existingDish = dishPersistencePort.findById(dishId)
@@ -89,6 +107,14 @@ public class DishUseCase implements IDishServicePort {
         validateRestaurantOwnership(existingDish.getRestaurantId());
 
         return existingDish;
+    }
+
+    private void validateOptionalCategoryId(Long categoryId) {
+
+        if (categoryId != null) {
+
+            validatePositiveId(categoryId, ResourceName.CATEGORY);
+        }
     }
 
     private void validateActiveStatus(Boolean active) {
@@ -166,14 +192,19 @@ public class DishUseCase implements IDishServicePort {
 
     private void validateRestaurantOwnership(Long restaurantId) {
 
-        Restaurant restaurant = restaurantPersistencePort.findById(restaurantId)
-                .orElseThrow(() -> new RestaurantNotFoundException(
-                        DomainMessages.notFoundById(ResourceName.RESTAURANT, restaurantId)));
+        Restaurant restaurant = findExistingRestaurant(restaurantId);
 
         if (!authenticatedUserPort.getAuthenticatedUserId().equals(restaurant.getOwnerId())) {
 
             throw new NotRestaurantOwnerException(DomainMessages.NOT_RESTAURANT_OWNER);
         }
+    }
+
+    private Restaurant findExistingRestaurant(Long restaurantId) {
+
+        return restaurantPersistencePort.findById(restaurantId)
+                .orElseThrow(() -> new RestaurantNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, restaurantId)));
     }
 
     private void validateCategoryExists(Long categoryId) {

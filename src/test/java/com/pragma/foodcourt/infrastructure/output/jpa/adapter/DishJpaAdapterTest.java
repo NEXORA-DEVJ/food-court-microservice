@@ -3,6 +3,7 @@ package com.pragma.foodcourt.infrastructure.output.jpa.adapter;
 import com.pragma.foodcourt.domain.exception.CategoryNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
+import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.CategoryEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.DishEntity;
 import com.pragma.foodcourt.infrastructure.output.jpa.entity.RestaurantEntity;
@@ -10,6 +11,7 @@ import com.pragma.foodcourt.infrastructure.output.jpa.mapper.IDishEntityMapper;
 import com.pragma.foodcourt.infrastructure.output.jpa.repository.ICategoryRepository;
 import com.pragma.foodcourt.infrastructure.output.jpa.repository.IDishRepository;
 import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepository;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -167,5 +171,40 @@ class DishJpaAdapterTest {
 
         assertTrue(result.isEmpty());
         verify(dishRepository, times(1)).findById(99L);
+    }
+
+    @Test
+    void shouldRequestActiveDishesOfRestaurantOrderedById() {
+
+        PageRequest expectedPageRequest = PageRequest.of(0, 10);
+        when(dishRepository.findAllByRestaurantIdAndActiveTrueOrderByIdAsc(1L, expectedPageRequest))
+                .thenReturn(new PageImpl<>(List.of(savedEntity), expectedPageRequest, 1L));
+        when(dishEntityMapper.toDish(savedEntity)).thenReturn(expectedDish);
+
+        PageResult<Dish> result = dishJpaAdapter.findActiveByRestaurant(1L, 0, 10);
+
+        assertEquals(List.of(expectedDish), result.getContent());
+        assertEquals(0, result.getPageNumber());
+        assertEquals(10, result.getPageSize());
+        assertEquals(1L, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        verifyNoInteractions(categoryRepository, restaurantRepository);
+    }
+
+    @Test
+    void shouldRequestActiveDishesOfRestaurantFilteredByCategory() {
+
+        PageRequest expectedPageRequest = PageRequest.of(1, 2);
+        when(dishRepository.findAllByRestaurantIdAndCategoryIdAndActiveTrueOrderByIdAsc(1L, 3L, expectedPageRequest))
+                .thenReturn(new PageImpl<>(List.of(), expectedPageRequest, 2L));
+
+        PageResult<Dish> result = dishJpaAdapter.findActiveByRestaurantAndCategory(1L, 3L, 1, 2);
+
+        assertTrue(result.getContent().isEmpty());
+        assertEquals(1, result.getPageNumber());
+        assertEquals(2L, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        verify(dishRepository, times(1))
+                .findAllByRestaurantIdAndCategoryIdAndActiveTrueOrderByIdAsc(1L, 3L, expectedPageRequest);
     }
 }
