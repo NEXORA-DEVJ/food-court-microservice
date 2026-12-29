@@ -1,0 +1,60 @@
+package com.pragma.foodcourt.infrastructure.output.jpa.adapter;
+
+import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
+import com.pragma.foodcourt.domain.model.Order;
+import com.pragma.foodcourt.domain.model.OrderDish;
+import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.util.DomainMessages;
+import com.pragma.foodcourt.domain.util.ResourceName;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.OrderDishEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.OrderEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.entity.RestaurantEntity;
+import com.pragma.foodcourt.infrastructure.output.jpa.mapper.IOrderEntityMapper;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.IDishRepository;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.IOrderRepository;
+import com.pragma.foodcourt.infrastructure.output.jpa.repository.IRestaurantRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+@RequiredArgsConstructor
+public class OrderJpaAdapter implements IOrderPersistencePort {
+
+    private final IOrderRepository orderRepository;
+    private final IRestaurantRepository restaurantRepository;
+    private final IDishRepository dishRepository;
+    private final IOrderEntityMapper orderEntityMapper;
+
+    @Override
+    public Order saveOrder(Order order) {
+
+        RestaurantEntity restaurantEntity = restaurantRepository.findById(order.getRestaurantId())
+                .orElseThrow(() -> new RestaurantNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.RESTAURANT, order.getRestaurantId())));
+
+        OrderEntity orderEntity = orderEntityMapper.toEntity(order);
+        orderEntity.setRestaurant(restaurantEntity);
+        order.getDishes().forEach(orderDish -> orderEntity.getDishes().add(toOrderDishEntity(orderEntity, orderDish)));
+
+        OrderEntity savedEntity = orderRepository.save(orderEntity);
+        return orderEntityMapper.toOrder(savedEntity);
+    }
+
+    @Override
+    public boolean existsByClientIdAndStatusIn(Long clientId, List<OrderStatus> statuses) {
+
+        return orderRepository.existsByClientIdAndStatusIn(clientId, statuses);
+    }
+
+    private OrderDishEntity toOrderDishEntity(OrderEntity orderEntity, OrderDish orderDish) {
+
+        OrderDishEntity orderDishEntity = new OrderDishEntity();
+        orderDishEntity.setOrder(orderEntity);
+        orderDishEntity.setDish(dishRepository.getReferenceById(orderDish.getDishId()));
+        orderDishEntity.setQuantity(orderDish.getQuantity());
+        return orderDishEntity;
+    }
+}
