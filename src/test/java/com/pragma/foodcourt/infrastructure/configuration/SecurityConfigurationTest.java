@@ -31,6 +31,8 @@ class SecurityConfigurationTest {
     private static final String DISH_STATUS_URL = "/api/v1/dishes/{id}/status";
     private static final String RESTAURANT_EMPLOYEES_URL = "/api/v1/restaurants/{restaurantId}/employees";
     private static final String RESTAURANT_DISHES_URL = "/api/v1/restaurants/{restaurantId}/dishes";
+    private static final String ORDERS_URL = "/api/v1/orders";
+    private static final String ORDER_BODY = "{\"restaurantId\":1,\"dishes\":[{\"dishId\":1,\"quantity\":2}]}";
     private static final Long RESTAURANT_ID = 1L;
     private static final String EMPTY_BODY = "{}";
     private static final Long USER_ID = 1L;
@@ -205,6 +207,35 @@ class SecurityConfigurationTest {
 
         mockMvc.perform(get(RESTAURANT_DISHES_URL, RESTAURANT_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenCreatingOrderWithoutToken() throws Exception {
+
+        mockMvc.perform(post(ORDERS_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ORDER_BODY))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenEmployeeTriesToCreateOrder() throws Exception {
+
+        mockMvc.perform(post(ORDERS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ORDER_BODY))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetClientReachCreateOrderEndpoint() throws Exception {
+
+        mockMvc.perform(post(ORDERS_URL)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(ORDER_BODY))
                 .andExpect(status().isNotFound());
     }
 

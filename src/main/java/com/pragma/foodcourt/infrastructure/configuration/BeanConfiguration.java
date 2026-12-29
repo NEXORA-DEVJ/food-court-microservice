@@ -1,15 +1,18 @@
 package com.pragma.foodcourt.infrastructure.configuration;
 
 import com.pragma.foodcourt.domain.api.IDishServicePort;
+import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantEmployeeServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.usecase.DishUseCase;
+import com.pragma.foodcourt.domain.usecase.OrderUseCase;
 import com.pragma.foodcourt.domain.usecase.RestaurantEmployeeUseCase;
 import com.pragma.foodcourt.domain.usecase.RestaurantUseCase;
 import org.springframework.context.annotation.Bean;
@@ -46,6 +49,18 @@ public class BeanConfiguration {
     ){
 
         return new RestaurantEmployeeUseCase(restaurantEmployeePersistencePort, restaurantPersistencePort,
+                authenticatedUserPort);
+    }
+
+    @Bean
+    public IOrderServicePort orderServicePort(
+            IOrderPersistencePort orderPersistencePort,
+            IDishPersistencePort dishPersistencePort,
+            IRestaurantPersistencePort restaurantPersistencePort,
+            IAuthenticatedUserPort authenticatedUserPort
+    ){
+
+        return new OrderUseCase(orderPersistencePort, dishPersistencePort, restaurantPersistencePort,
                 authenticatedUserPort);
     }
 }

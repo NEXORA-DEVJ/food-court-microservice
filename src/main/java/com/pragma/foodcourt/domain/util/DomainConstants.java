@@ -15,6 +15,7 @@ public final class DomainConstants {
     public static final int MAX_ADDRESS_LENGTH = 150;
     public static final int MIN_PAGE_NUMBER = 0;
     public static final int MIN_PAGE_SIZE = 1;
+    public static final int MIN_DISH_QUANTITY = 1;
 
     private DomainConstants() {
         throw new IllegalStateException("Utility class");
