@@ -15,6 +15,8 @@ public final class DomainMessages {
     public static final String DISH_FROM_ANOTHER_RESTAURANT = "All dishes must belong to the selected restaurant";
     public static final String ORDER_IN_PROCESS = "Client already has an order in process";
     public static final String EMPLOYEE_WITHOUT_RESTAURANT = "Employee is not assigned to any restaurant";
+    public static final String ORDER_FROM_ANOTHER_RESTAURANT = "Order belongs to another restaurant";
+    public static final String ORDER_NOT_PENDING = "Only pending orders can be assigned";
 
     private static final String REQUIRED_FIELD = "%s is required";
     private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";

@@ -9,4 +9,6 @@ public interface IOrderServicePort {
     Order createOrder(Order order);
 
     PageResult<Order> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize);
+
+    Order assignOrder(Long orderId);
 }

@@ -1,5 +1,6 @@
 package com.pragma.foodcourt.infrastructure.output.jpa.adapter;
 
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
@@ -42,6 +43,8 @@ class OrderJpaAdapterTest {
     private static final Long RESTAURANT_ID = 1L;
     private static final Long CLIENT_ID = 9L;
     private static final Long DISH_ID = 10L;
+    private static final Long ORDER_ID = 30L;
+    private static final Long EMPLOYEE_ID = 20L;
 
     @Mock
     private IOrderRepository orderRepository;
@@ -130,6 +133,66 @@ class OrderJpaAdapterTest {
         assertEquals(5, result.getPageSize());
         assertEquals(6, result.getTotalElements());
         assertEquals(2, result.getTotalPages());
+    }
+
+    @Test
+    void shouldFindOrderByIdAndMapItToDomain() {
+
+        OrderEntity orderEntity = new OrderEntity();
+        Order mappedOrder = new Order();
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderEntity));
+        when(orderEntityMapper.toOrder(orderEntity)).thenReturn(mappedOrder);
+
+        assertSame(mappedOrder, orderJpaAdapter.findById(ORDER_ID).orElseThrow());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenOrderDoesNotExist() {
+
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        assertTrue(orderJpaAdapter.findById(ORDER_ID).isEmpty());
+    }
+
+    @Test
+    void shouldUpdateOnlyStatusAndEmployeeOfTheStoredOrder() {
+
+        OrderEntity storedEntity = new OrderEntity();
+        storedEntity.setId(ORDER_ID);
+        storedEntity.setClientId(CLIENT_ID);
+        storedEntity.setStatus(OrderStatus.PENDING);
+        Order orderToUpdate = new Order();
+        orderToUpdate.setId(ORDER_ID);
+        orderToUpdate.setStatus(OrderStatus.IN_PREPARATION);
+        orderToUpdate.setEmployeeId(EMPLOYEE_ID);
+        Order mappedOrder = new Order();
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(storedEntity));
+        when(orderRepository.save(storedEntity)).thenReturn(storedEntity);
+        when(orderEntityMapper.toOrder(storedEntity)).thenReturn(mappedOrder);
+
+        Order result = orderJpaAdapter.updateOrder(orderToUpdate);
+
+        assertSame(mappedOrder, result);
+        assertEquals(OrderStatus.IN_PREPARATION, storedEntity.getStatus());
+        assertEquals(EMPLOYEE_ID, storedEntity.getEmployeeId());
+        assertEquals(CLIENT_ID, storedEntity.getClientId());
+        verify(orderRepository, times(1)).save(storedEntity);
+    }
+
+    @Test
+    void shouldThrowOrderNotFoundExceptionWhenUpdatingMissingOrder() {
+
+        Order orderToUpdate = new Order();
+        orderToUpdate.setId(ORDER_ID);
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        OrderNotFoundException exception = assertThrows(
+                OrderNotFoundException.class,
+                () -> orderJpaAdapter.updateOrder(orderToUpdate)
+        );
+
+        assertEquals("Order with id 30 was not found", exception.getMessage());
+        verify(orderRepository, never()).save(any(OrderEntity.class));
     }
 
     @Test

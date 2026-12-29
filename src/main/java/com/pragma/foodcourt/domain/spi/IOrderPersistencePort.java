@@ -5,10 +5,15 @@ import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.domain.model.PageResult;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IOrderPersistencePort {
 
     Order saveOrder(Order order);
+
+    Optional<Order> findById(Long id);
+
+    Order updateOrder(Order order);
 
     boolean existsByClientIdAndStatusIn(Long clientId, List<OrderStatus> statuses);
 

@@ -4,7 +4,10 @@ import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
+import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.model.Order;
@@ -52,6 +55,8 @@ class OrderUseCaseTest {
 
     private static final Long CLIENT_ID = 9L;
     private static final Long EMPLOYEE_ID = 20L;
+    private static final Long OTHER_EMPLOYEE_ID = 21L;
+    private static final Long ORDER_ID = 30L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long OTHER_RESTAURANT_ID = 2L;
     private static final Long FIRST_DISH_ID = 10L;
@@ -396,6 +401,109 @@ class OrderUseCaseTest {
 
         assertEquals("Page number must be greater than or equal to 0", exception.getMessage());
         verifyNoInteractions(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
+    }
+
+    @Test
+    void shouldAssignPendingOrderToAuthenticatedEmployee() {
+
+        givenEmployeeOfRestaurant();
+        when(orderPersistencePort.findById(ORDER_ID))
+                .thenReturn(Optional.of(buildStoredOrder(RESTAURANT_ID, OrderStatus.PENDING, null)));
+        when(orderPersistencePort.updateOrder(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Order assignedOrder = orderUseCase.assignOrder(ORDER_ID);
+
+        assertEquals(EMPLOYEE_ID, assignedOrder.getEmployeeId());
+        assertEquals(OrderStatus.IN_PREPARATION, assignedOrder.getStatus());
+        verify(orderPersistencePort, times(1)).updateOrder(assignedOrder);
+    }
+
+    @Test
+    void shouldRejectAssigningOrderAlreadyTakenByAnotherEmployee() {
+
+        givenEmployeeOfRestaurant();
+        when(orderPersistencePort.findById(ORDER_ID))
+                .thenReturn(Optional.of(buildStoredOrder(RESTAURANT_ID, OrderStatus.IN_PREPARATION, OTHER_EMPLOYEE_ID)));
+
+        OrderNotPendingException exception = assertThrows(
+                OrderNotPendingException.class,
+                () -> orderUseCase.assignOrder(ORDER_ID)
+        );
+
+        assertEquals("Only pending orders can be assigned", exception.getMessage());
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+    }
+
+    @Test
+    void shouldRejectAssigningOrderOfAnotherRestaurant() {
+
+        givenEmployeeOfRestaurant();
+        when(orderPersistencePort.findById(ORDER_ID))
+                .thenReturn(Optional.of(buildStoredOrder(OTHER_RESTAURANT_ID, OrderStatus.PENDING, null)));
+
+        OrderFromAnotherRestaurantException exception = assertThrows(
+                OrderFromAnotherRestaurantException.class,
+                () -> orderUseCase.assignOrder(ORDER_ID)
+        );
+
+        assertEquals("Order belongs to another restaurant", exception.getMessage());
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+    }
+
+    @Test
+    void shouldThrowOrderNotFoundExceptionWhenAssigningMissingOrder() {
+
+        givenEmployeeOfRestaurant();
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        OrderNotFoundException exception = assertThrows(
+                OrderNotFoundException.class,
+                () -> orderUseCase.assignOrder(ORDER_ID)
+        );
+
+        assertEquals("Order with id 30 was not found", exception.getMessage());
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+    }
+
+    @Test
+    void shouldRejectAssigningWhenEmployeeHasNoRestaurant() {
+
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(EMPLOYEE_ID);
+        when(restaurantEmployeePersistencePort.findByEmployeeId(EMPLOYEE_ID)).thenReturn(Optional.empty());
+
+        assertThrows(EmployeeWithoutRestaurantException.class, () -> orderUseCase.assignOrder(ORDER_ID));
+
+        verifyNoInteractions(orderPersistencePort);
+    }
+
+    @Test
+    void shouldRejectAssigningWithInvalidOrderId() {
+
+        InvalidOrderDataException exception = assertThrows(
+                InvalidOrderDataException.class,
+                () -> orderUseCase.assignOrder(0L)
+        );
+
+        assertEquals("Order id must be a positive number", exception.getMessage());
+        verifyNoInteractions(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
+    }
+
+    private void givenEmployeeOfRestaurant() {
+
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(EMPLOYEE_ID);
+        when(restaurantEmployeePersistencePort.findByEmployeeId(EMPLOYEE_ID))
+                .thenReturn(Optional.of(new RestaurantEmployee(RESTAURANT_ID, EMPLOYEE_ID)));
+    }
+
+    private Order buildStoredOrder(Long restaurantId, OrderStatus status, Long employeeId) {
+
+        Order storedOrder = new Order();
+        storedOrder.setId(ORDER_ID);
+        storedOrder.setClientId(CLIENT_ID);
+        storedOrder.setRestaurantId(restaurantId);
+        storedOrder.setStatus(status);
+        storedOrder.setEmployeeId(employeeId);
+        return storedOrder;
     }
 
     private void givenClientWithoutOrderInProcess() {
