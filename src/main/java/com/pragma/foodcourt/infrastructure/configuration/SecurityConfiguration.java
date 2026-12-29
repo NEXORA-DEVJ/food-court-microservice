@@ -45,6 +45,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, ApiPaths.RESTAURANTS).hasRole(RoleName.ADMIN.name())
                         .requestMatchers(HttpMethod.GET, ApiPaths.RESTAURANTS).hasRole(RoleName.CLIENT.name())
                         .requestMatchers(HttpMethod.POST, ApiPaths.RESTAURANT_EMPLOYEES).hasRole(RoleName.OWNER.name())
+                        .requestMatchers(HttpMethod.GET, ApiPaths.RESTAURANT_DISHES).hasRole(RoleName.CLIENT.name())
                         .requestMatchers(HttpMethod.POST, ApiPaths.DISHES).hasRole(RoleName.OWNER.name())
                         .requestMatchers(HttpMethod.PATCH, ApiPaths.ANY_DISH).hasRole(RoleName.OWNER.name())
                         .requestMatchers(HttpMethod.PATCH, ApiPaths.DISH_STATUS).hasRole(RoleName.OWNER.name())

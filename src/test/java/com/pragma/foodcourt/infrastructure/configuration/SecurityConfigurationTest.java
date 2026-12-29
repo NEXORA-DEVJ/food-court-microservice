@@ -11,11 +11,11 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import javax.crypto.SecretKey;
 import java.time.Instant;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -30,6 +30,7 @@ class SecurityConfigurationTest {
     private static final String DISH_BY_ID_URL = "/api/v1/dishes/{id}";
     private static final String DISH_STATUS_URL = "/api/v1/dishes/{id}/status";
     private static final String RESTAURANT_EMPLOYEES_URL = "/api/v1/restaurants/{restaurantId}/employees";
+    private static final String RESTAURANT_DISHES_URL = "/api/v1/restaurants/{restaurantId}/dishes";
     private static final Long RESTAURANT_ID = 1L;
     private static final String EMPTY_BODY = "{}";
     private static final Long USER_ID = 1L;
@@ -182,6 +183,29 @@ class SecurityConfigurationTest {
         mockMvc.perform(get(RESTAURANTS_URL)
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenListingRestaurantDishesWithoutToken() throws Exception {
+
+        mockMvc.perform(get(RESTAURANT_DISHES_URL, RESTAURANT_ID))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOwnerTriesToListRestaurantDishes() throws Exception {
+
+        mockMvc.perform(get(RESTAURANT_DISHES_URL, RESTAURANT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldLetClientReachRestaurantDishesEndpoint() throws Exception {
+
+        mockMvc.perform(get(RESTAURANT_DISHES_URL, RESTAURANT_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
+                .andExpect(status().isNotFound());
     }
 
     private String bearerTokenFor(RoleName roleName) {
