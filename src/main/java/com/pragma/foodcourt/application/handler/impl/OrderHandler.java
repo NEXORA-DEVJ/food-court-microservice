@@ -39,4 +39,12 @@ public class OrderHandler implements IOrderHandler {
 
         return orderResponseMapper.toPageResponseDto(orderPage);
     }
+
+    @Override
+    public OrderResponseDto assignOrder(Long orderId) {
+
+        Order assignedOrder = orderServicePort.assignOrder(orderId);
+
+        return orderResponseMapper.toResponseDto(assignedOrder);
+    }
 }
