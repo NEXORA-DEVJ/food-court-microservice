@@ -4,7 +4,10 @@ import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
+import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
 import com.pragma.foodcourt.domain.model.Order;
@@ -74,9 +77,29 @@ public class OrderUseCase implements IOrderServicePort {
         validateStatusFilter(status);
         PaginationValidator.validate(pageNumber, pageSize);
 
-        Long restaurantId = findRestaurantIdOfAuthenticatedEmployee();
+        Long restaurantId = findRestaurantOfEmployee(authenticatedUserPort.getAuthenticatedUserId());
 
         return orderPersistencePort.findByRestaurantAndStatus(restaurantId, status, pageNumber, pageSize);
+    }
+
+    @Override
+    public Order assignOrder(Long orderId) {
+
+        validatePositiveId(orderId, ResourceName.ORDER);
+
+        Long employeeId = authenticatedUserPort.getAuthenticatedUserId();
+        Long restaurantId = findRestaurantOfEmployee(employeeId);
+        Order order = findOrderOfRestaurant(orderId, restaurantId);
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+
+            throw new OrderNotPendingException(DomainMessages.ORDER_NOT_PENDING);
+        }
+
+        order.setEmployeeId(employeeId);
+        order.setStatus(OrderStatus.IN_PREPARATION);
+
+        return orderPersistencePort.updateOrder(order);
     }
 
     private void validateStatusFilter(OrderStatus status) {
@@ -87,13 +110,24 @@ public class OrderUseCase implements IOrderServicePort {
         }
     }
 
-    private Long findRestaurantIdOfAuthenticatedEmployee() {
-
-        Long employeeId = authenticatedUserPort.getAuthenticatedUserId();
+    private Long findRestaurantOfEmployee(Long employeeId) {
 
         return restaurantEmployeePersistencePort.findByEmployeeId(employeeId)
                 .orElseThrow(() -> new EmployeeWithoutRestaurantException(DomainMessages.EMPLOYEE_WITHOUT_RESTAURANT))
                 .getRestaurantId();
+    }
+
+    private Order findOrderOfRestaurant(Long orderId, Long restaurantId) {
+
+        Order order = orderPersistencePort.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(DomainMessages.notFoundById(ResourceName.ORDER, orderId)));
+
+        if (!restaurantId.equals(order.getRestaurantId())) {
+
+            throw new OrderFromAnotherRestaurantException(DomainMessages.ORDER_FROM_ANOTHER_RESTAURANT);
+        }
+
+        return order;
     }
 
     private void validateOrderFields(Order order) {

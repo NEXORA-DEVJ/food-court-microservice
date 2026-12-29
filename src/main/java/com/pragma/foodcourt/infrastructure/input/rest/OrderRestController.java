@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,5 +58,19 @@ public class OrderRestController {
             @RequestParam(name = PaginationParams.SIZE, defaultValue = PaginationParams.DEFAULT_SIZE) Integer size
     ) {
         return ResponseEntity.ok(orderHandler.findOrdersByStatus(status, page, size));
+    }
+
+    @Operation(summary = "Assign a pending order to the authenticated employee and move it to IN_PREPARATION")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Order assigned and in preparation"),
+            @ApiResponse(responseCode = "400", description = "Invalid order id"),
+            @ApiResponse(responseCode = "403", description = "Order of another restaurant or employee without restaurant"),
+            @ApiResponse(responseCode = "404", description = "Order not found"),
+            @ApiResponse(responseCode = "409", description = "Order is not pending anymore")
+    })
+    @PatchMapping(ApiPaths.ASSIGN_SEGMENT)
+    public ResponseEntity<OrderResponseDto> assignOrder(@PathVariable Long id) {
+
+        return ResponseEntity.ok(orderHandler.assignOrder(id));
     }
 }

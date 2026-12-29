@@ -32,6 +32,8 @@ class SecurityConfigurationTest {
     private static final String RESTAURANT_EMPLOYEES_URL = "/api/v1/restaurants/{restaurantId}/employees";
     private static final String RESTAURANT_DISHES_URL = "/api/v1/restaurants/{restaurantId}/dishes";
     private static final String ORDERS_URL = "/api/v1/orders";
+    private static final String ORDER_ASSIGNMENT_URL = "/api/v1/orders/{id}/assign";
+    private static final Long ORDER_ID = 1L;
     private static final String ORDER_BODY = "{\"restaurantId\":1,\"dishes\":[{\"dishId\":1,\"quantity\":2}]}";
     private static final Long RESTAURANT_ID = 1L;
     private static final String EMPTY_BODY = "{}";
@@ -261,6 +263,31 @@ class SecurityConfigurationTest {
 
         mockMvc.perform(get(ORDERS_URL)
                         .param("status", "PENDING")
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenAssigningOrderWithoutToken() throws Exception {
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOwnerTriesToAssignOrder() throws Exception {
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.OWNER)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.ACCESS_DENIED_MESSAGE));
+    }
+
+    @Test
+    void shouldLetEmployeeReachAssignOrderEndpoint() throws Exception {
+
+        mockMvc.perform(patch(ORDER_ASSIGNMENT_URL, ORDER_ID)
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));

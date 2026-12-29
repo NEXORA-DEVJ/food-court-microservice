@@ -10,4 +10,6 @@ public interface IOrderHandler {
     OrderResponseDto createOrder(CreateOrderRequestDto createOrderRequestDto);
 
     PageResponseDto<OrderResponseDto> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize);
+
+    OrderResponseDto assignOrder(Long orderId);
 }

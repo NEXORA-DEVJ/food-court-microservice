@@ -73,6 +73,20 @@ class OrderHandlerTest {
     }
 
     @Test
+    void shouldAssignOrderAndMapTheResult() {
+
+        Order assignedOrder = new Order();
+        OrderResponseDto expectedResponse = new OrderResponseDto();
+        when(orderServicePort.assignOrder(30L)).thenReturn(assignedOrder);
+        when(orderResponseMapper.toResponseDto(assignedOrder)).thenReturn(expectedResponse);
+
+        OrderResponseDto actualResponse = orderHandler.assignOrder(30L);
+
+        assertSame(expectedResponse, actualResponse);
+        verify(orderServicePort, times(1)).assignOrder(30L);
+    }
+
+    @Test
     void shouldNotMapResponseWhenOrderCannotBeCreated() {
 
         CreateOrderRequestDto requestDto = new CreateOrderRequestDto();

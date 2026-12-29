@@ -1,5 +1,6 @@
 package com.pragma.foodcourt.infrastructure.output.jpa.adapter;
 
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderDish;
@@ -21,6 +22,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -41,6 +43,26 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
         OrderEntity orderEntity = orderEntityMapper.toEntity(order);
         orderEntity.setRestaurant(restaurantEntity);
         order.getDishes().forEach(orderDish -> orderEntity.getDishes().add(toOrderDishEntity(orderEntity, orderDish)));
+
+        OrderEntity savedEntity = orderRepository.save(orderEntity);
+        return orderEntityMapper.toOrder(savedEntity);
+    }
+
+    @Override
+    public Optional<Order> findById(Long id) {
+
+        return orderRepository.findById(id).map(orderEntityMapper::toOrder);
+    }
+
+    @Override
+    public Order updateOrder(Order order) {
+
+        OrderEntity orderEntity = orderRepository.findById(order.getId())
+                .orElseThrow(() -> new OrderNotFoundException(
+                        DomainMessages.notFoundById(ResourceName.ORDER, order.getId())));
+
+        orderEntity.setStatus(order.getStatus());
+        orderEntity.setEmployeeId(order.getEmployeeId());
 
         OrderEntity savedEntity = orderRepository.save(orderEntity);
         return orderEntityMapper.toOrder(savedEntity);

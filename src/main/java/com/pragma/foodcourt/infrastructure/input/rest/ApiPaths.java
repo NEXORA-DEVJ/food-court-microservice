@@ -11,6 +11,8 @@ public final class ApiPaths {
     public static final String RESTAURANT_EMPLOYEES = RESTAURANTS + "/{restaurantId}/employees";
     public static final String RESTAURANT_DISHES = RESTAURANTS + "/{restaurantId}/dishes";
     public static final String ORDERS = "/api/v1/orders";
+    public static final String ASSIGN_SEGMENT = ID_SEGMENT + "/assign";
+    public static final String ORDER_ASSIGNMENT = ORDERS + ASSIGN_SEGMENT;
 
     private ApiPaths() {
         throw new IllegalStateException("Utility class");
