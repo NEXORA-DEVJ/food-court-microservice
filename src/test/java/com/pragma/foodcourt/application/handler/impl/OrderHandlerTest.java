@@ -2,16 +2,21 @@ package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
+import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.foodcourt.application.mapper.IOrderResponseMapper;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.model.Order;
+import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.model.PageResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -51,6 +56,20 @@ class OrderHandlerTest {
 
         assertSame(expectedResponse, actualResponse);
         verify(orderServicePort, times(1)).createOrder(mappedOrder);
+    }
+
+    @Test
+    void shouldListOrdersByStatusAndMapThePage() {
+
+        PageResult<Order> orderPage = new PageResult<>(List.of(new Order()), 0, 10, 1, 1);
+        PageResponseDto<OrderResponseDto> expectedResponse = new PageResponseDto<>();
+        when(orderServicePort.findOrdersByStatus(OrderStatus.PENDING, 0, 10)).thenReturn(orderPage);
+        when(orderResponseMapper.toPageResponseDto(orderPage)).thenReturn(expectedResponse);
+
+        PageResponseDto<OrderResponseDto> actualResponse = orderHandler.findOrdersByStatus(OrderStatus.PENDING, 0, 10);
+
+        assertSame(expectedResponse, actualResponse);
+        verify(orderServicePort, times(1)).findOrdersByStatus(OrderStatus.PENDING, 0, 10);
     }
 
     @Test
