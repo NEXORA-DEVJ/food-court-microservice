@@ -63,6 +63,7 @@ public class OrderJpaAdapter implements IOrderPersistencePort {
 
         orderEntity.setStatus(order.getStatus());
         orderEntity.setEmployeeId(order.getEmployeeId());
+        orderEntity.setPin(order.getPin());
 
         OrderEntity savedEntity = orderRepository.save(orderEntity);
         return orderEntityMapper.toOrder(savedEntity);

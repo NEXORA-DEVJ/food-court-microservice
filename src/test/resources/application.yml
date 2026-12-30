@@ -12,6 +12,8 @@ spring:
 external:
   users-service:
     url: http://localhost:8081
+  messaging-service:
+    url: http://localhost:8083
 
 jwt:
   secret: 8avspe3j/uXV/QE0ccnNZdLV6t+jXvKsD1Wozb8nJyw=

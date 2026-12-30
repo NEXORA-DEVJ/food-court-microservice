@@ -11,6 +11,7 @@ public class Order {
     private LocalDateTime date;
     private OrderStatus status;
     private Long employeeId;
+    private String pin;
     private List<OrderDish> dishes;
 
     public Order() {
@@ -76,6 +77,14 @@ public class Order {
     public void setEmployeeId(Long employeeId) {
 
         this.employeeId = employeeId;
+    }
+
+    public String getPin() {
+        return pin;
+    }
+
+    public void setPin(String pin) {
+        this.pin = pin;
     }
 
     public List<OrderDish> getDishes() {

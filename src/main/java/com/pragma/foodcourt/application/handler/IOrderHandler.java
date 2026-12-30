@@ -12,4 +12,6 @@ public interface IOrderHandler {
     PageResponseDto<OrderResponseDto> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize);
 
     OrderResponseDto assignOrder(Long orderId);
+
+    OrderResponseDto markOrderAsReady(Long orderId);
 }

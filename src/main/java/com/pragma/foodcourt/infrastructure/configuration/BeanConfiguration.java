@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.infrastructure.configuration;
 
 import com.pragma.foodcourt.domain.api.IDishServicePort;
+import com.pragma.foodcourt.domain.api.IOrderDeliveryServicePort;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantEmployeeServicePort;
 import com.pragma.foodcourt.domain.api.IRestaurantServicePort;
@@ -8,10 +9,13 @@ import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
+import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.usecase.DishUseCase;
+import com.pragma.foodcourt.domain.usecase.OrderDeliveryUseCase;
 import com.pragma.foodcourt.domain.usecase.OrderUseCase;
 import com.pragma.foodcourt.domain.usecase.RestaurantEmployeeUseCase;
 import com.pragma.foodcourt.domain.usecase.RestaurantUseCase;
@@ -63,5 +67,18 @@ public class BeanConfiguration {
 
         return new OrderUseCase(orderPersistencePort, dishPersistencePort, restaurantPersistencePort,
                 restaurantEmployeePersistencePort, authenticatedUserPort);
+    }
+
+    @Bean
+    public IOrderDeliveryServicePort orderDeliveryServicePort(
+            IOrderPersistencePort orderPersistencePort,
+            IAuthenticatedUserPort authenticatedUserPort,
+            IUserExternalPort userExternalPort,
+            IPinGeneratorPort pinGeneratorPort,
+            ISmsNotificationPort smsNotificationPort
+    ){
+
+        return new OrderDeliveryUseCase(orderPersistencePort, authenticatedUserPort, userExternalPort,
+                pinGeneratorPort, smsNotificationPort);
     }
 }

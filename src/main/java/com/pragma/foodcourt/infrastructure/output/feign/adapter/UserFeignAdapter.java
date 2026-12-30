@@ -25,11 +25,20 @@ public class UserFeignAdapter implements IUserExternalPort {
     @Override
     public Optional<String> findRoleByUserId(Long userId) {
 
+        return findUserById(userId).map(UserFeignResponseDto::getRole);
+    }
+
+    @Override
+    public Optional<String> findPhoneByUserId(Long userId) {
+
+        return findUserById(userId).map(UserFeignResponseDto::getPhone);
+    }
+
+    private Optional<UserFeignResponseDto> findUserById(Long userId) {
+
         try {
 
-            UserFeignResponseDto userResponse = userFeignClient.findUserById(userId);
-
-            return Optional.ofNullable(userResponse).map(UserFeignResponseDto::getRole);
+            return Optional.ofNullable(userFeignClient.findUserById(userId));
 
         } catch (FeignException.NotFound exception) {
 

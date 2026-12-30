@@ -17,6 +17,8 @@ public final class DomainMessages {
     public static final String EMPLOYEE_WITHOUT_RESTAURANT = "Employee is not assigned to any restaurant";
     public static final String ORDER_FROM_ANOTHER_RESTAURANT = "Order belongs to another restaurant";
     public static final String ORDER_NOT_PENDING = "Only pending orders can be assigned";
+    public static final String NOT_ASSIGNED_EMPLOYEE = "Only the employee assigned to the order can mark it as ready";
+    public static final String ORDER_NOT_IN_PREPARATION = "Only orders in preparation can be marked as ready";
 
     private static final String REQUIRED_FIELD = "%s is required";
     private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";
@@ -28,6 +30,7 @@ public final class DomainMessages {
     private static final String USER_WITHOUT_ROLE = "User with id %d does not have %s role";
     private static final String MINIMUM_VALUE = "%s must be greater than or equal to %d";
     private static final String DISH_NOT_AVAILABLE = "Dish with id %d is not available";
+    private static final String ORDER_READY_SMS = "Your order %d is ready. Claim it with PIN %s";
 
     private DomainMessages() {
         throw new IllegalStateException("Utility class");
@@ -71,5 +74,9 @@ public final class DomainMessages {
 
     public static String dishNotAvailable(Long dishId) {
         return String.format(DISH_NOT_AVAILABLE, dishId);
+    }
+
+    public static String orderReadySms(Long orderId, String pin) {
+        return String.format(ORDER_READY_SMS, orderId, pin);
     }
 }

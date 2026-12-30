@@ -7,6 +7,7 @@ public enum ResourceName {
     CATEGORY("Category"),
     OWNER("Owner"),
     EMPLOYEE("Employee"),
+    CLIENT("Client"),
     ORDER("Order");
 
     private final String label;
