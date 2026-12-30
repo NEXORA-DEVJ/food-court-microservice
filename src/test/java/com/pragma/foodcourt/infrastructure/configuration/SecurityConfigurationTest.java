@@ -36,6 +36,7 @@ class SecurityConfigurationTest {
     private static final String ORDER_READY_URL = "/api/v1/orders/{id}/ready";
     private static final String ORDER_DELIVERY_URL = "/api/v1/orders/{id}/deliver";
     private static final String PIN_BODY = "{\"pin\": \"012345\"}";
+    private static final String ORDER_CANCELLATION_URL = "/api/v1/orders/{id}/cancel";
     private static final Long ORDER_ID = 1L;
     private static final String ORDER_BODY = "{\"restaurantId\":1,\"dishes\":[{\"dishId\":1,\"quantity\":2}]}";
     private static final Long RESTAURANT_ID = 1L;
@@ -350,6 +351,31 @@ class SecurityConfigurationTest {
                         .content(PIN_BODY))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenCancellingOrderWithoutToken() throws Exception {
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenEmployeeTriesToCancelOrder() throws Exception {
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.ACCESS_DENIED_MESSAGE));
+    }
+
+    @Test
+    void shouldLetClientReachCancelOrderEndpoint() throws Exception {
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Order with id 1 was not found"));
     }
 
     private String bearerTokenFor(RoleName roleName) {
