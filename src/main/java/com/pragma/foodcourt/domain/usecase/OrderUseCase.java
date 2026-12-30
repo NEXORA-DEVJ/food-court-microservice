@@ -3,7 +3,9 @@ package com.pragma.foodcourt.domain.usecase;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.exception.DishNotFoundException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
+import com.pragma.foodcourt.domain.exception.NotOrderClientException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotCancellableException;
 import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
 import com.pragma.foodcourt.domain.model.Dish;
@@ -94,6 +96,32 @@ public class OrderUseCase implements IOrderServicePort {
         order.setStatus(OrderStatus.IN_PREPARATION);
 
         return orderPersistencePort.updateOrder(order);
+    }
+
+    @Override
+    public Order cancelOrder(Long orderId) {
+
+        Order order = orderFinder.findOrder(orderId);
+        validateOrderClient(order);
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+
+            throw new OrderNotCancellableException(DomainMessages.ORDER_NOT_CANCELLABLE);
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+
+        return orderPersistencePort.updateOrder(order);
+    }
+
+    private void validateOrderClient(Order order) {
+
+        Long clientId = authenticatedUserPort.getAuthenticatedUserId();
+
+        if (!clientId.equals(order.getClientId())) {
+
+            throw new NotOrderClientException(DomainMessages.NOT_ORDER_CLIENT);
+        }
     }
 
     private void validateStatusFilter(OrderStatus status) {

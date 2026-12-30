@@ -19,6 +19,8 @@ public final class DomainMessages {
     public static final String ORDER_NOT_PENDING = "Only pending orders can be assigned";
     public static final String NOT_ASSIGNED_EMPLOYEE = "Only the employee assigned to the order can mark it as ready";
     public static final String ORDER_NOT_IN_PREPARATION = "Only orders in preparation can be marked as ready";
+    public static final String NOT_ORDER_CLIENT = "Only the client who placed the order can cancel it";
+    public static final String ORDER_NOT_CANCELLABLE = "Lo sentimos, tu pedido ya está en preparación y no puede cancelarse";
     public static final String ORDER_NOT_READY = "Only ready orders can be delivered";
     public static final String INCORRECT_ORDER_PIN = "PIN does not match the one sent to the client";
 
