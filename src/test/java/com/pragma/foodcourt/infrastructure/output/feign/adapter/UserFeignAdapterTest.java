@@ -65,6 +65,20 @@ class UserFeignAdapterTest {
     }
 
     @Test
+    void shouldReturnPhoneWhenUserExistsInUsersService() {
+
+        UserFeignResponseDto responseDto = new UserFeignResponseDto();
+        responseDto.setId(USER_ID);
+        responseDto.setPhone("+573001112233");
+        when(userFeignClient.findUserById(USER_ID)).thenReturn(responseDto);
+
+        Optional<String> result = userFeignAdapter.findPhoneByUserId(USER_ID);
+
+        assertEquals(Optional.of("+573001112233"), result);
+        verify(userFeignClient, times(1)).findUserById(USER_ID);
+    }
+
+    @Test
     void shouldReturnEmptyOptionalWhenResponseBodyIsNull() {
 
         when(userFeignClient.findUserById(USER_ID)).thenReturn(null);

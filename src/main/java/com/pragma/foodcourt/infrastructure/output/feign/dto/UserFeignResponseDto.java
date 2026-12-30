@@ -11,4 +11,5 @@ public class UserFeignResponseDto {
 
     private Long id;
     private String role;
+    private String phone;
 }
