@@ -53,6 +53,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, ApiPaths.ORDERS).hasRole(RoleName.EMPLOYEE.name())
                         .requestMatchers(HttpMethod.PATCH, ApiPaths.ORDER_ASSIGNMENT).hasRole(RoleName.EMPLOYEE.name())
                         .requestMatchers(HttpMethod.PATCH, ApiPaths.ORDER_READY).hasRole(RoleName.EMPLOYEE.name())
+                        .requestMatchers(HttpMethod.PATCH, ApiPaths.ORDER_DELIVERY).hasRole(RoleName.EMPLOYEE.name())
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(restAuthenticationEntryPoint)

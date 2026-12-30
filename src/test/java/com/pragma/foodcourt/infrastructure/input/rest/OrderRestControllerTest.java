@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
+import com.pragma.foodcourt.application.dto.request.DeliverOrderRequestDto;
 import com.pragma.foodcourt.application.dto.request.OrderDishRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderDishResponseDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
@@ -8,12 +9,14 @@ import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
 import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
+import com.pragma.foodcourt.domain.exception.IncorrectOrderPinException;
 import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
 import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
+import com.pragma.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,6 +50,8 @@ class OrderRestControllerTest {
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String ORDER_ASSIGNMENT_URL = "/api/v1/orders/{id}/assign";
     private static final String ORDER_READY_URL = "/api/v1/orders/{id}/ready";
+    private static final String ORDER_DELIVERY_URL = "/api/v1/orders/{id}/deliver";
+    private static final String PIN_BODY = "{\"pin\": \"012345\"}";
     private static final Long ORDER_ID = 15L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long DISH_ID = 10L;
@@ -314,6 +320,58 @@ class OrderRestControllerTest {
         mockMvc.perform(patch(ORDER_READY_URL, ORDER_ID))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.message").value("Error communicating with messaging service"));
+    }
+
+    @Test
+    void shouldReturnOkWithDeliveredOrder() throws Exception {
+
+        OrderResponseDto deliveredOrder = buildOrderResponse();
+        deliveredOrder.setStatus(OrderStatus.DELIVERED);
+        when(orderHandler.deliverOrder(eq(ORDER_ID), any(DeliverOrderRequestDto.class))).thenReturn(deliveredOrder);
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DELIVERED"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPinIsBlank() throws Exception {
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pin\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("pin: PIN is required"));
+
+        verifyNoInteractions(orderHandler);
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenPinDoesNotMatch() throws Exception {
+
+        when(orderHandler.deliverOrder(eq(ORDER_ID), any(DeliverOrderRequestDto.class)))
+                .thenThrow(new IncorrectOrderPinException("PIN does not match the one sent to the client"));
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("PIN does not match the one sent to the client"));
+    }
+
+    @Test
+    void shouldReturnConflictWhenOrderIsNotReady() throws Exception {
+
+        when(orderHandler.deliverOrder(eq(ORDER_ID), any(DeliverOrderRequestDto.class)))
+                .thenThrow(new OrderNotReadyException("Only ready orders can be delivered"));
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Only ready orders can be delivered"));
     }
 
     private OrderResponseDto buildOrderResponse() {
