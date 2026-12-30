@@ -14,7 +14,8 @@ public enum FieldName {
     PAGE_NUMBER("Page number"),
     PAGE_SIZE("Page size"),
     QUANTITY("Quantity"),
-    ORDER_STATUS("Order status");
+    ORDER_STATUS("Order status"),
+    ORDER_PIN("PIN");
 
     private final String label;
 

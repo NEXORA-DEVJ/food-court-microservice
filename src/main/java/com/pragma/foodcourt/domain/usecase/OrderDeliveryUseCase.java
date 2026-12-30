@@ -2,8 +2,11 @@ package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.api.IOrderDeliveryServicePort;
 import com.pragma.foodcourt.domain.exception.ClientNotFoundException;
+import com.pragma.foodcourt.domain.exception.IncorrectOrderPinException;
+import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
 import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
 import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
+import com.pragma.foodcourt.domain.exception.OrderNotReadyException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
@@ -13,6 +16,7 @@ import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainMessages;
+import com.pragma.foodcourt.domain.util.FieldName;
 import com.pragma.foodcourt.domain.util.ResourceName;
 
 public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
@@ -56,6 +60,44 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
         smsNotificationPort.sendSms(clientPhone, DomainMessages.orderReadySms(orderId, order.getPin()));
 
         return readyOrder;
+    }
+
+    @Override
+    public Order deliverOrder(Long orderId, String pin) {
+
+        validateRequiredPin(pin);
+
+        Order order = orderFinder.findOrderOfEmployeeRestaurant(orderId);
+        validateReady(order);
+        validateMatchingPin(order, pin);
+
+        order.setStatus(OrderStatus.DELIVERED);
+
+        return orderPersistencePort.updateOrder(order);
+    }
+
+    private void validateRequiredPin(String pin) {
+
+        if (pin == null || pin.isBlank()) {
+
+            throw new InvalidOrderDataException(DomainMessages.requiredField(FieldName.ORDER_PIN));
+        }
+    }
+
+    private void validateReady(Order order) {
+
+        if (order.getStatus() != OrderStatus.READY) {
+
+            throw new OrderNotReadyException(DomainMessages.ORDER_NOT_READY);
+        }
+    }
+
+    private void validateMatchingPin(Order order, String pin) {
+
+        if (!pin.equals(order.getPin())) {
+
+            throw new IncorrectOrderPinException(DomainMessages.INCORRECT_ORDER_PIN);
+        }
     }
 
     private void validateAssignedEmployee(Order order) {
