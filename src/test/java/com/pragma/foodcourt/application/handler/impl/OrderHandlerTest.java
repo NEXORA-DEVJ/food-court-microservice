@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
+import com.pragma.foodcourt.application.dto.request.DeliverOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.mapper.IOrderRequestMapper;
@@ -102,6 +103,22 @@ class OrderHandlerTest {
 
         assertSame(expectedResponse, actualResponse);
         verify(orderDeliveryServicePort, times(1)).markOrderAsReady(30L);
+    }
+
+    @Test
+    void shouldDeliverOrderWithTheRequestedPinAndMapTheResult() {
+
+        DeliverOrderRequestDto requestDto = new DeliverOrderRequestDto();
+        requestDto.setPin("012345");
+        Order deliveredOrder = new Order();
+        OrderResponseDto expectedResponse = new OrderResponseDto();
+        when(orderDeliveryServicePort.deliverOrder(30L, "012345")).thenReturn(deliveredOrder);
+        when(orderResponseMapper.toResponseDto(deliveredOrder)).thenReturn(expectedResponse);
+
+        OrderResponseDto actualResponse = orderHandler.deliverOrder(30L, requestDto);
+
+        assertSame(expectedResponse, actualResponse);
+        verify(orderDeliveryServicePort, times(1)).deliverOrder(30L, "012345");
     }
 
     @Test

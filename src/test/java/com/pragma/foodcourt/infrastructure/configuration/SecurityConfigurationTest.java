@@ -34,6 +34,8 @@ class SecurityConfigurationTest {
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String ORDER_ASSIGNMENT_URL = "/api/v1/orders/{id}/assign";
     private static final String ORDER_READY_URL = "/api/v1/orders/{id}/ready";
+    private static final String ORDER_DELIVERY_URL = "/api/v1/orders/{id}/deliver";
+    private static final String PIN_BODY = "{\"pin\": \"012345\"}";
     private static final Long ORDER_ID = 1L;
     private static final String ORDER_BODY = "{\"restaurantId\":1,\"dishes\":[{\"dishId\":1,\"quantity\":2}]}";
     private static final Long RESTAURANT_ID = 1L;
@@ -317,6 +319,37 @@ class SecurityConfigurationTest {
                         .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Order with id 1 was not found"));
+    }
+
+    @Test
+    void shouldReturnUnauthorizedWhenDeliveringOrderWithoutToken() throws Exception {
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenClientTriesToDeliverOrder() throws Exception {
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.CLIENT))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(SecurityConstants.ACCESS_DENIED_MESSAGE));
+    }
+
+    @Test
+    void shouldLetEmployeeReachDeliverOrderEndpoint() throws Exception {
+
+        mockMvc.perform(patch(ORDER_DELIVERY_URL, ORDER_ID)
+                        .header(HttpHeaders.AUTHORIZATION, bearerTokenFor(RoleName.EMPLOYEE))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PIN_BODY))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Employee is not assigned to any restaurant"));
     }
 
     private String bearerTokenFor(RoleName roleName) {

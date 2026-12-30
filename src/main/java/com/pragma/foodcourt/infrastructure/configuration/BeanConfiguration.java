@@ -72,13 +72,14 @@ public class BeanConfiguration {
     @Bean
     public IOrderDeliveryServicePort orderDeliveryServicePort(
             IOrderPersistencePort orderPersistencePort,
+            IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
             IAuthenticatedUserPort authenticatedUserPort,
             IUserExternalPort userExternalPort,
             IPinGeneratorPort pinGeneratorPort,
             ISmsNotificationPort smsNotificationPort
     ){
 
-        return new OrderDeliveryUseCase(orderPersistencePort, authenticatedUserPort, userExternalPort,
-                pinGeneratorPort, smsNotificationPort);
+        return new OrderDeliveryUseCase(orderPersistencePort, restaurantEmployeePersistencePort,
+                authenticatedUserPort, userExternalPort, pinGeneratorPort, smsNotificationPort);
     }
 }

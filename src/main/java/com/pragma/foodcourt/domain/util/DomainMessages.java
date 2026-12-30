@@ -19,6 +19,8 @@ public final class DomainMessages {
     public static final String ORDER_NOT_PENDING = "Only pending orders can be assigned";
     public static final String NOT_ASSIGNED_EMPLOYEE = "Only the employee assigned to the order can mark it as ready";
     public static final String ORDER_NOT_IN_PREPARATION = "Only orders in preparation can be marked as ready";
+    public static final String ORDER_NOT_READY = "Only ready orders can be delivered";
+    public static final String INCORRECT_ORDER_PIN = "PIN does not match the one sent to the client";
 
     private static final String REQUIRED_FIELD = "%s is required";
     private static final String MAX_LENGTH_EXCEEDED = "%s must have at most %d characters";

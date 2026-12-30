@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.infrastructure.input.rest;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
+import com.pragma.foodcourt.application.dto.request.DeliverOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
@@ -87,5 +88,22 @@ public class OrderRestController {
     public ResponseEntity<OrderResponseDto> markOrderAsReady(@PathVariable Long id) {
 
         return ResponseEntity.ok(orderHandler.markOrderAsReady(id));
+    }
+
+    @Operation(summary = "Deliver a READY order with the PIN that the client received")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Order delivered"),
+            @ApiResponse(responseCode = "400", description = "Invalid order id, or missing or incorrect PIN"),
+            @ApiResponse(responseCode = "403", description = "Order belongs to another restaurant"),
+            @ApiResponse(responseCode = "404", description = "Order not found"),
+            @ApiResponse(responseCode = "409", description = "Order is not ready")
+    })
+    @PatchMapping(ApiPaths.DELIVER_SEGMENT)
+    public ResponseEntity<OrderResponseDto> deliverOrder(
+            @PathVariable Long id,
+            @Valid @RequestBody DeliverOrderRequestDto deliverOrderRequestDto
+    ) {
+
+        return ResponseEntity.ok(orderHandler.deliverOrder(id, deliverOrderRequestDto));
     }
 }

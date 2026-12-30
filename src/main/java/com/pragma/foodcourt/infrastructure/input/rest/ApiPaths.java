@@ -15,6 +15,8 @@ public final class ApiPaths {
     public static final String ORDER_ASSIGNMENT = ORDERS + ASSIGN_SEGMENT;
     public static final String READY_SEGMENT = ID_SEGMENT + "/ready";
     public static final String ORDER_READY = ORDERS + READY_SEGMENT;
+    public static final String DELIVER_SEGMENT = ID_SEGMENT + "/deliver";
+    public static final String ORDER_DELIVERY = ORDERS + DELIVER_SEGMENT;
 
     private ApiPaths() {
         throw new IllegalStateException("Utility class");
