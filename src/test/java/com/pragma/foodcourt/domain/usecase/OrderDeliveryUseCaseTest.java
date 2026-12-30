@@ -1,0 +1,191 @@
+package com.pragma.foodcourt.domain.usecase;
+
+import com.pragma.foodcourt.domain.exception.ClientNotFoundException;
+import com.pragma.foodcourt.domain.exception.ExternalServiceException;
+import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
+import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
+import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
+import com.pragma.foodcourt.domain.model.Order;
+import com.pragma.foodcourt.domain.model.OrderStatus;
+import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
+import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
+import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
+import com.pragma.foodcourt.domain.spi.IUserExternalPort;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class OrderDeliveryUseCaseTest {
+
+    private static final Long ORDER_ID = 30L;
+    private static final Long CLIENT_ID = 9L;
+    private static final Long EMPLOYEE_ID = 20L;
+    private static final Long OTHER_EMPLOYEE_ID = 21L;
+    private static final String CLIENT_PHONE = "+573001112233";
+    private static final String PIN = "012345";
+    private static final String READY_SMS = "Your order 30 is ready. Claim it with PIN 012345";
+
+    @Mock
+    private IOrderPersistencePort orderPersistencePort;
+
+    @Mock
+    private IAuthenticatedUserPort authenticatedUserPort;
+
+    @Mock
+    private IUserExternalPort userExternalPort;
+
+    @Mock
+    private IPinGeneratorPort pinGeneratorPort;
+
+    @Mock
+    private ISmsNotificationPort smsNotificationPort;
+
+    @InjectMocks
+    private OrderDeliveryUseCase orderDeliveryUseCase;
+
+    @Test
+    void shouldMarkOrderAsReadyWithPinAndNotifyClient() {
+
+        givenStoredOrder(OrderStatus.IN_PREPARATION, EMPLOYEE_ID);
+        givenOrderCanBeNotified();
+
+        Order readyOrder = orderDeliveryUseCase.markOrderAsReady(ORDER_ID);
+
+        assertEquals(OrderStatus.READY, readyOrder.getStatus());
+        assertEquals(PIN, readyOrder.getPin());
+        InOrder inOrder = inOrder(orderPersistencePort, smsNotificationPort);
+        inOrder.verify(orderPersistencePort).updateOrder(readyOrder);
+        inOrder.verify(smsNotificationPort).sendSms(CLIENT_PHONE, READY_SMS);
+    }
+
+    @Test
+    void shouldRejectMarkingAsReadyWhenEmployeeIsNotTheAssignedOne() {
+
+        givenStoredOrder(OrderStatus.IN_PREPARATION, OTHER_EMPLOYEE_ID);
+
+        NotAssignedEmployeeException exception = assertThrows(
+                NotAssignedEmployeeException.class,
+                () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID)
+        );
+
+        assertEquals("Only the employee assigned to the order can mark it as ready", exception.getMessage());
+        verifyOrderWasNotTouched();
+    }
+
+    @Test
+    void shouldRejectMarkingAsReadyWhenNobodyTookTheOrder() {
+
+        givenStoredOrder(OrderStatus.PENDING, null);
+
+        assertThrows(NotAssignedEmployeeException.class, () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID));
+
+        verifyOrderWasNotTouched();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = "IN_PREPARATION", mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectMarkingAsReadyWhenOrderIsNotInPreparation(OrderStatus status) {
+
+        givenStoredOrder(status, EMPLOYEE_ID);
+
+        OrderNotInPreparationException exception = assertThrows(
+                OrderNotInPreparationException.class,
+                () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID)
+        );
+
+        assertEquals("Only orders in preparation can be marked as ready", exception.getMessage());
+        verifyOrderWasNotTouched();
+    }
+
+    @Test
+    void shouldThrowOrderNotFoundExceptionWhenOrderDoesNotExist() {
+
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        OrderNotFoundException exception = assertThrows(
+                OrderNotFoundException.class,
+                () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID)
+        );
+
+        assertEquals("Order with id 30 was not found", exception.getMessage());
+        verifyOrderWasNotTouched();
+    }
+
+    @Test
+    void shouldRejectInvalidOrderId() {
+
+        assertThrows(InvalidOrderDataException.class, () -> orderDeliveryUseCase.markOrderAsReady(0L));
+
+        verifyNoInteractions(orderPersistencePort, authenticatedUserPort, smsNotificationPort);
+    }
+
+    @Test
+    void shouldNotUpdateOrderWhenClientPhoneIsNotFound() {
+
+        givenStoredOrder(OrderStatus.IN_PREPARATION, EMPLOYEE_ID);
+        when(userExternalPort.findPhoneByUserId(CLIENT_ID)).thenReturn(Optional.empty());
+
+        ClientNotFoundException exception = assertThrows(
+                ClientNotFoundException.class,
+                () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID)
+        );
+
+        assertEquals("Client with id 9 was not found", exception.getMessage());
+        verifyOrderWasNotTouched();
+    }
+
+    @Test
+    void shouldPropagateErrorWhenSmsCannotBeSent() {
+
+        givenStoredOrder(OrderStatus.IN_PREPARATION, EMPLOYEE_ID);
+        givenOrderCanBeNotified();
+        doThrow(new ExternalServiceException("Error communicating with messaging service"))
+                .when(smsNotificationPort).sendSms(CLIENT_PHONE, READY_SMS);
+
+        assertThrows(ExternalServiceException.class, () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID));
+    }
+
+    private void givenStoredOrder(OrderStatus status, Long assignedEmployeeId) {
+
+        Order order = new Order();
+        order.setId(ORDER_ID);
+        order.setClientId(CLIENT_ID);
+        order.setStatus(status);
+        order.setEmployeeId(assignedEmployeeId);
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.of(order));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(EMPLOYEE_ID);
+    }
+
+    private void givenOrderCanBeNotified() {
+
+        when(userExternalPort.findPhoneByUserId(CLIENT_ID)).thenReturn(Optional.of(CLIENT_PHONE));
+        when(pinGeneratorPort.generatePin()).thenReturn(PIN);
+        when(orderPersistencePort.updateOrder(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    private void verifyOrderWasNotTouched() {
+
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+        verifyNoInteractions(smsNotificationPort, pinGeneratorPort);
+    }
+}

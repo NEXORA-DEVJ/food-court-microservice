@@ -5,6 +5,7 @@ import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.foodcourt.application.mapper.IOrderResponseMapper;
+import com.pragma.foodcourt.domain.api.IOrderDeliveryServicePort;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.model.Order;
@@ -31,6 +32,9 @@ class OrderHandlerTest {
 
     @Mock
     private IOrderServicePort orderServicePort;
+
+    @Mock
+    private IOrderDeliveryServicePort orderDeliveryServicePort;
 
     @Mock
     private IOrderRequestMapper orderRequestMapper;
@@ -84,6 +88,20 @@ class OrderHandlerTest {
 
         assertSame(expectedResponse, actualResponse);
         verify(orderServicePort, times(1)).assignOrder(30L);
+    }
+
+    @Test
+    void shouldMarkOrderAsReadyAndMapTheResult() {
+
+        Order readyOrder = new Order();
+        OrderResponseDto expectedResponse = new OrderResponseDto();
+        when(orderDeliveryServicePort.markOrderAsReady(30L)).thenReturn(readyOrder);
+        when(orderResponseMapper.toResponseDto(readyOrder)).thenReturn(expectedResponse);
+
+        OrderResponseDto actualResponse = orderHandler.markOrderAsReady(30L);
+
+        assertSame(expectedResponse, actualResponse);
+        verify(orderDeliveryServicePort, times(1)).markOrderAsReady(30L);
     }
 
     @Test

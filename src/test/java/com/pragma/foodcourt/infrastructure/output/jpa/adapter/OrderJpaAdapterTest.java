@@ -155,7 +155,7 @@ class OrderJpaAdapterTest {
     }
 
     @Test
-    void shouldUpdateOnlyStatusAndEmployeeOfTheStoredOrder() {
+    void shouldUpdateOnlyStatusEmployeeAndPinOfTheStoredOrder() {
 
         OrderEntity storedEntity = new OrderEntity();
         storedEntity.setId(ORDER_ID);
@@ -165,6 +165,7 @@ class OrderJpaAdapterTest {
         orderToUpdate.setId(ORDER_ID);
         orderToUpdate.setStatus(OrderStatus.IN_PREPARATION);
         orderToUpdate.setEmployeeId(EMPLOYEE_ID);
+        orderToUpdate.setPin("012345");
         Order mappedOrder = new Order();
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(storedEntity));
         when(orderRepository.save(storedEntity)).thenReturn(storedEntity);
@@ -175,6 +176,7 @@ class OrderJpaAdapterTest {
         assertSame(mappedOrder, result);
         assertEquals(OrderStatus.IN_PREPARATION, storedEntity.getStatus());
         assertEquals(EMPLOYEE_ID, storedEntity.getEmployeeId());
+        assertEquals("012345", storedEntity.getPin());
         assertEquals(CLIENT_ID, storedEntity.getClientId());
         verify(orderRepository, times(1)).save(storedEntity);
     }

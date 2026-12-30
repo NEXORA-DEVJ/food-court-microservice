@@ -6,6 +6,7 @@ import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
 import com.pragma.foodcourt.application.mapper.IOrderRequestMapper;
 import com.pragma.foodcourt.application.mapper.IOrderResponseMapper;
+import com.pragma.foodcourt.domain.api.IOrderDeliveryServicePort;
 import com.pragma.foodcourt.domain.api.IOrderServicePort;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderStatus;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrderHandler implements IOrderHandler {
 
     private final IOrderServicePort orderServicePort;
+    private final IOrderDeliveryServicePort orderDeliveryServicePort;
     private final IOrderRequestMapper orderRequestMapper;
     private final IOrderResponseMapper orderResponseMapper;
 
@@ -46,5 +48,13 @@ public class OrderHandler implements IOrderHandler {
         Order assignedOrder = orderServicePort.assignOrder(orderId);
 
         return orderResponseMapper.toResponseDto(assignedOrder);
+    }
+
+    @Override
+    public OrderResponseDto markOrderAsReady(Long orderId) {
+
+        Order readyOrder = orderDeliveryServicePort.markOrderAsReady(orderId);
+
+        return orderResponseMapper.toResponseDto(readyOrder);
     }
 }

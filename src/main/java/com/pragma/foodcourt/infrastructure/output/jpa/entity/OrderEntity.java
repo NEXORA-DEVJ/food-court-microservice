@@ -46,6 +46,9 @@ public class OrderEntity {
     @Column(name = "employee_id")
     private Long employeeId;
 
+    @Column(length = 6)
+    private String pin;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "restaurant_id", nullable = false)
     private RestaurantEntity restaurant;
