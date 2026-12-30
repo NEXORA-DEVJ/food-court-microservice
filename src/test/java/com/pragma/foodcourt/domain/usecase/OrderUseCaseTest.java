@@ -21,6 +21,7 @@ import com.pragma.foodcourt.domain.model.RestaurantEmployee;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderTracePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,6 +82,9 @@ class OrderUseCaseTest {
     @Mock
     private IAuthenticatedUserPort authenticatedUserPort;
 
+    @Mock
+    private IOrderTracePort orderTracePort;
+
     @InjectMocks
     private OrderUseCase orderUseCase;
 
@@ -112,6 +116,7 @@ class OrderUseCaseTest {
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
         verify(orderPersistencePort, times(1)).saveOrder(captor.capture());
         Order savedOrder = captor.getValue();
+        verify(orderTracePort).registerStatusChange(savedOrder, null);
         assertEquals(CLIENT_ID, savedOrder.getClientId());
         assertEquals(RESTAURANT_ID, savedOrder.getRestaurantId());
         assertEquals(OrderStatus.PENDING, savedOrder.getStatus());
@@ -420,6 +425,7 @@ class OrderUseCaseTest {
         assertEquals(EMPLOYEE_ID, assignedOrder.getEmployeeId());
         assertEquals(OrderStatus.IN_PREPARATION, assignedOrder.getStatus());
         verify(orderPersistencePort, times(1)).updateOrder(assignedOrder);
+        verify(orderTracePort).registerStatusChange(assignedOrder, OrderStatus.PENDING);
     }
 
     @Test
@@ -504,6 +510,7 @@ class OrderUseCaseTest {
 
         assertEquals(OrderStatus.CANCELLED, cancelledOrder.getStatus());
         verify(orderPersistencePort).updateOrder(storedOrder);
+        verify(orderTracePort).registerStatusChange(storedOrder, OrderStatus.PENDING);
     }
 
     @Test
@@ -537,6 +544,7 @@ class OrderUseCaseTest {
 
         assertEquals("Lo sentimos, tu pedido ya está en preparación y no puede cancelarse", exception.getMessage());
         verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+        verifyNoInteractions(orderTracePort);
     }
 
     @Test

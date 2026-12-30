@@ -11,6 +11,7 @@ import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderTracePort;
 import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
@@ -26,6 +27,7 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
     private final IUserExternalPort userExternalPort;
     private final IPinGeneratorPort pinGeneratorPort;
     private final ISmsNotificationPort smsNotificationPort;
+    private final IOrderTracePort orderTracePort;
     private final OrderFinder orderFinder;
 
     public OrderDeliveryUseCase(
@@ -34,13 +36,15 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
             IAuthenticatedUserPort authenticatedUserPort,
             IUserExternalPort userExternalPort,
             IPinGeneratorPort pinGeneratorPort,
-            ISmsNotificationPort smsNotificationPort
+            ISmsNotificationPort smsNotificationPort,
+            IOrderTracePort orderTracePort
     ) {
         this.orderPersistencePort = orderPersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
         this.userExternalPort = userExternalPort;
         this.pinGeneratorPort = pinGeneratorPort;
         this.smsNotificationPort = smsNotificationPort;
+        this.orderTracePort = orderTracePort;
         this.orderFinder = new OrderFinder(
                 orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
     }
@@ -58,6 +62,7 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
         Order readyOrder = orderPersistencePort.updateOrder(order);
 
         smsNotificationPort.sendSms(clientPhone, DomainMessages.orderReadySms(orderId, order.getPin()));
+        orderTracePort.registerStatusChange(readyOrder, OrderStatus.IN_PREPARATION);
 
         return readyOrder;
     }
@@ -72,8 +77,11 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
         validateMatchingPin(order, pin);
 
         order.setStatus(OrderStatus.DELIVERED);
+        Order deliveredOrder = orderPersistencePort.updateOrder(order);
 
-        return orderPersistencePort.updateOrder(order);
+        orderTracePort.registerStatusChange(deliveredOrder, OrderStatus.READY);
+
+        return deliveredOrder;
     }
 
     private void validateRequiredPin(String pin) {

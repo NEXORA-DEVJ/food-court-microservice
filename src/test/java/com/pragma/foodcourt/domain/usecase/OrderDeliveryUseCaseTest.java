@@ -15,6 +15,7 @@ import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.domain.model.RestaurantEmployee;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderTracePort;
 import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
@@ -74,6 +75,9 @@ class OrderDeliveryUseCaseTest {
     @Mock
     private ISmsNotificationPort smsNotificationPort;
 
+    @Mock
+    private IOrderTracePort orderTracePort;
+
     @InjectMocks
     private OrderDeliveryUseCase orderDeliveryUseCase;
 
@@ -87,9 +91,10 @@ class OrderDeliveryUseCaseTest {
 
         assertEquals(OrderStatus.READY, readyOrder.getStatus());
         assertEquals(PIN, readyOrder.getPin());
-        InOrder inOrder = inOrder(orderPersistencePort, smsNotificationPort);
+        InOrder inOrder = inOrder(orderPersistencePort, smsNotificationPort, orderTracePort);
         inOrder.verify(orderPersistencePort).updateOrder(readyOrder);
         inOrder.verify(smsNotificationPort).sendSms(CLIENT_PHONE, READY_SMS);
+        inOrder.verify(orderTracePort).registerStatusChange(readyOrder, OrderStatus.IN_PREPARATION);
     }
 
     @Test
@@ -177,6 +182,8 @@ class OrderDeliveryUseCaseTest {
                 .when(smsNotificationPort).sendSms(CLIENT_PHONE, READY_SMS);
 
         assertThrows(ExternalServiceException.class, () -> orderDeliveryUseCase.markOrderAsReady(ORDER_ID));
+
+        verifyNoInteractions(orderTracePort);
     }
 
     @Test
@@ -189,6 +196,7 @@ class OrderDeliveryUseCaseTest {
 
         assertEquals(OrderStatus.DELIVERED, deliveredOrder.getStatus());
         verify(orderPersistencePort).updateOrder(storedOrder);
+        verify(orderTracePort).registerStatusChange(storedOrder, OrderStatus.READY);
     }
 
     @Test
@@ -309,6 +317,6 @@ class OrderDeliveryUseCaseTest {
     private void verifyOrderWasNotTouched() {
 
         verify(orderPersistencePort, never()).updateOrder(any(Order.class));
-        verifyNoInteractions(smsNotificationPort, pinGeneratorPort);
+        verifyNoInteractions(smsNotificationPort, pinGeneratorPort, orderTracePort);
     }
 }
