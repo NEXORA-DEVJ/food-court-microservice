@@ -16,6 +16,7 @@ import com.pragma.foodcourt.domain.model.PageResult;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderTracePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
 import com.pragma.foodcourt.domain.util.DomainConstants;
@@ -36,6 +37,7 @@ public class OrderUseCase implements IOrderServicePort {
     private final IDishPersistencePort dishPersistencePort;
     private final IRestaurantPersistencePort restaurantPersistencePort;
     private final IAuthenticatedUserPort authenticatedUserPort;
+    private final IOrderTracePort orderTracePort;
     private final OrderFinder orderFinder;
 
     public OrderUseCase(
@@ -43,12 +45,14 @@ public class OrderUseCase implements IOrderServicePort {
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
             IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
-            IAuthenticatedUserPort authenticatedUserPort
+            IAuthenticatedUserPort authenticatedUserPort,
+            IOrderTracePort orderTracePort
     ) {
         this.orderPersistencePort = orderPersistencePort;
         this.dishPersistencePort = dishPersistencePort;
         this.restaurantPersistencePort = restaurantPersistencePort;
         this.authenticatedUserPort = authenticatedUserPort;
+        this.orderTracePort = orderTracePort;
         this.orderFinder = new OrderFinder(
                 orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
     }
@@ -68,7 +72,10 @@ public class OrderUseCase implements IOrderServicePort {
         order.setStatus(OrderStatus.PENDING);
         order.setEmployeeId(null);
 
-        return orderPersistencePort.saveOrder(order);
+        Order createdOrder = orderPersistencePort.saveOrder(order);
+        orderTracePort.registerStatusChange(createdOrder, null);
+
+        return createdOrder;
     }
 
     @Override
@@ -95,7 +102,7 @@ public class OrderUseCase implements IOrderServicePort {
         order.setEmployeeId(authenticatedUserPort.getAuthenticatedUserId());
         order.setStatus(OrderStatus.IN_PREPARATION);
 
-        return orderPersistencePort.updateOrder(order);
+        return updateAndTrace(order, OrderStatus.PENDING);
     }
 
     @Override
@@ -111,7 +118,15 @@ public class OrderUseCase implements IOrderServicePort {
 
         order.setStatus(OrderStatus.CANCELLED);
 
-        return orderPersistencePort.updateOrder(order);
+        return updateAndTrace(order, OrderStatus.PENDING);
+    }
+
+    private Order updateAndTrace(Order order, OrderStatus previousStatus) {
+
+        Order updatedOrder = orderPersistencePort.updateOrder(order);
+        orderTracePort.registerStatusChange(updatedOrder, previousStatus);
+
+        return updatedOrder;
     }
 
     private void validateOrderClient(Order order) {

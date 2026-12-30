@@ -9,6 +9,7 @@ import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.ICategoryPersistencePort;
 import com.pragma.foodcourt.domain.spi.IDishPersistencePort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
+import com.pragma.foodcourt.domain.spi.IOrderTracePort;
 import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
 import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.IRestaurantPersistencePort;
@@ -62,11 +63,12 @@ public class BeanConfiguration {
             IDishPersistencePort dishPersistencePort,
             IRestaurantPersistencePort restaurantPersistencePort,
             IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
-            IAuthenticatedUserPort authenticatedUserPort
+            IAuthenticatedUserPort authenticatedUserPort,
+            IOrderTracePort orderTracePort
     ){
 
         return new OrderUseCase(orderPersistencePort, dishPersistencePort, restaurantPersistencePort,
-                restaurantEmployeePersistencePort, authenticatedUserPort);
+                restaurantEmployeePersistencePort, authenticatedUserPort, orderTracePort);
     }
 
     @Bean
@@ -76,10 +78,11 @@ public class BeanConfiguration {
             IAuthenticatedUserPort authenticatedUserPort,
             IUserExternalPort userExternalPort,
             IPinGeneratorPort pinGeneratorPort,
-            ISmsNotificationPort smsNotificationPort
+            ISmsNotificationPort smsNotificationPort,
+            IOrderTracePort orderTracePort
     ){
 
         return new OrderDeliveryUseCase(orderPersistencePort, restaurantEmployeePersistencePort,
-                authenticatedUserPort, userExternalPort, pinGeneratorPort, smsNotificationPort);
+                authenticatedUserPort, userExternalPort, pinGeneratorPort, smsNotificationPort, orderTracePort);
     }
 }
