@@ -2,15 +2,14 @@ package com.pragma.foodcourt.domain.usecase;
 
 import com.pragma.foodcourt.domain.api.IOrderDeliveryServicePort;
 import com.pragma.foodcourt.domain.exception.ClientNotFoundException;
-import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
 import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
-import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.foodcourt.domain.model.Order;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.domain.spi.IAuthenticatedUserPort;
 import com.pragma.foodcourt.domain.spi.IOrderPersistencePort;
 import com.pragma.foodcourt.domain.spi.IPinGeneratorPort;
+import com.pragma.foodcourt.domain.spi.IRestaurantEmployeePersistencePort;
 import com.pragma.foodcourt.domain.spi.ISmsNotificationPort;
 import com.pragma.foodcourt.domain.spi.IUserExternalPort;
 import com.pragma.foodcourt.domain.util.DomainMessages;
@@ -23,9 +22,11 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
     private final IUserExternalPort userExternalPort;
     private final IPinGeneratorPort pinGeneratorPort;
     private final ISmsNotificationPort smsNotificationPort;
+    private final OrderFinder orderFinder;
 
     public OrderDeliveryUseCase(
             IOrderPersistencePort orderPersistencePort,
+            IRestaurantEmployeePersistencePort restaurantEmployeePersistencePort,
             IAuthenticatedUserPort authenticatedUserPort,
             IUserExternalPort userExternalPort,
             IPinGeneratorPort pinGeneratorPort,
@@ -36,12 +37,14 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
         this.userExternalPort = userExternalPort;
         this.pinGeneratorPort = pinGeneratorPort;
         this.smsNotificationPort = smsNotificationPort;
+        this.orderFinder = new OrderFinder(
+                orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
     }
 
     @Override
     public Order markOrderAsReady(Long orderId) {
 
-        Order order = findOrder(orderId);
+        Order order = orderFinder.findOrder(orderId);
         validateAssignedEmployee(order);
         validateInPreparation(order);
         String clientPhone = findClientPhone(order.getClientId());
@@ -53,17 +56,6 @@ public class OrderDeliveryUseCase implements IOrderDeliveryServicePort {
         smsNotificationPort.sendSms(clientPhone, DomainMessages.orderReadySms(orderId, order.getPin()));
 
         return readyOrder;
-    }
-
-    private Order findOrder(Long orderId) {
-
-        if (orderId == null || orderId <= 0) {
-
-            throw new InvalidOrderDataException(DomainMessages.invalidId(ResourceName.ORDER));
-        }
-
-        return orderPersistencePort.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException(DomainMessages.notFoundById(ResourceName.ORDER, orderId)));
     }
 
     private void validateAssignedEmployee(Order order) {
