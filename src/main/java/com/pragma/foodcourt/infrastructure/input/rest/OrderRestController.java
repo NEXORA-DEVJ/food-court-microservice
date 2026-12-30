@@ -106,4 +106,18 @@ public class OrderRestController {
 
         return ResponseEntity.ok(orderHandler.deliverOrder(id, deliverOrderRequestDto));
     }
+
+    @Operation(summary = "Cancel an own PENDING order")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Order cancelled"),
+            @ApiResponse(responseCode = "400", description = "Invalid order id"),
+            @ApiResponse(responseCode = "403", description = "Order belongs to another client"),
+            @ApiResponse(responseCode = "404", description = "Order not found"),
+            @ApiResponse(responseCode = "409", description = "Order is no longer pending")
+    })
+    @PatchMapping(ApiPaths.CANCEL_SEGMENT)
+    public ResponseEntity<OrderResponseDto> cancelOrder(@PathVariable Long id) {
+
+        return ResponseEntity.ok(orderHandler.cancelOrder(id));
+    }
 }

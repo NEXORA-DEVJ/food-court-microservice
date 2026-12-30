@@ -11,8 +11,10 @@ import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.ExternalServiceException;
 import com.pragma.foodcourt.domain.exception.IncorrectOrderPinException;
 import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
+import com.pragma.foodcourt.domain.exception.NotOrderClientException;
 import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotCancellableException;
 import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
@@ -52,6 +54,7 @@ class OrderRestControllerTest {
     private static final String ORDER_READY_URL = "/api/v1/orders/{id}/ready";
     private static final String ORDER_DELIVERY_URL = "/api/v1/orders/{id}/deliver";
     private static final String PIN_BODY = "{\"pin\": \"012345\"}";
+    private static final String ORDER_CANCELLATION_URL = "/api/v1/orders/{id}/cancel";
     private static final Long ORDER_ID = 15L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long DISH_ID = 10L;
@@ -372,6 +375,41 @@ class OrderRestControllerTest {
                         .content(PIN_BODY))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Only ready orders can be delivered"));
+    }
+
+    @Test
+    void shouldReturnOkWithCancelledOrder() throws Exception {
+
+        OrderResponseDto cancelledOrder = buildOrderResponse();
+        cancelledOrder.setStatus(OrderStatus.CANCELLED);
+        when(orderHandler.cancelOrder(ORDER_ID)).thenReturn(cancelledOrder);
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenOrderBelongsToAnotherClient() throws Exception {
+
+        when(orderHandler.cancelOrder(ORDER_ID))
+                .thenThrow(new NotOrderClientException("Only the client who placed the order can cancel it"));
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Only the client who placed the order can cancel it"));
+    }
+
+    @Test
+    void shouldReturnConflictWithApologyWhenOrderCannotBeCancelled() throws Exception {
+
+        when(orderHandler.cancelOrder(ORDER_ID)).thenThrow(new OrderNotCancellableException(
+                "Lo sentimos, tu pedido ya está en preparación y no puede cancelarse"));
+
+        mockMvc.perform(patch(ORDER_CANCELLATION_URL, ORDER_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("Lo sentimos, tu pedido ya está en preparación y no puede cancelarse"));
     }
 
     private OrderResponseDto buildOrderResponse() {

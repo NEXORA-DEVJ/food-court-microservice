@@ -11,4 +11,6 @@ public interface IOrderServicePort {
     PageResult<Order> findOrdersByStatus(OrderStatus status, Integer pageNumber, Integer pageSize);
 
     Order assignOrder(Long orderId);
+
+    Order cancelOrder(Long orderId);
 }

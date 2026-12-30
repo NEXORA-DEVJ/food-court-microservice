@@ -5,7 +5,9 @@ import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
 import com.pragma.foodcourt.domain.exception.InvalidPaginationException;
 import com.pragma.foodcourt.domain.exception.InvalidOrderDataException;
 import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
+import com.pragma.foodcourt.domain.exception.NotOrderClientException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
+import com.pragma.foodcourt.domain.exception.OrderNotCancellableException;
 import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
 import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.exception.RestaurantNotFoundException;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -54,6 +57,7 @@ import static org.mockito.Mockito.when;
 class OrderUseCaseTest {
 
     private static final Long CLIENT_ID = 9L;
+    private static final Long OTHER_CLIENT_ID = 10L;
     private static final Long EMPLOYEE_ID = 20L;
     private static final Long OTHER_EMPLOYEE_ID = 21L;
     private static final Long ORDER_ID = 30L;
@@ -486,6 +490,63 @@ class OrderUseCaseTest {
 
         assertEquals("Order id must be a positive number", exception.getMessage());
         verifyNoInteractions(orderPersistencePort, restaurantEmployeePersistencePort, authenticatedUserPort);
+    }
+
+    @Test
+    void shouldCancelOwnPendingOrder() {
+
+        Order storedOrder = buildStoredOrder(RESTAURANT_ID, OrderStatus.PENDING, null);
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.of(storedOrder));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(CLIENT_ID);
+        when(orderPersistencePort.updateOrder(storedOrder)).thenReturn(storedOrder);
+
+        Order cancelledOrder = orderUseCase.cancelOrder(ORDER_ID);
+
+        assertEquals(OrderStatus.CANCELLED, cancelledOrder.getStatus());
+        verify(orderPersistencePort).updateOrder(storedOrder);
+    }
+
+    @Test
+    void shouldRejectCancellingOrderOfAnotherClient() {
+
+        Order storedOrder = buildStoredOrder(RESTAURANT_ID, OrderStatus.PENDING, null);
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.of(storedOrder));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(OTHER_CLIENT_ID);
+
+        NotOrderClientException exception = assertThrows(
+                NotOrderClientException.class,
+                () -> orderUseCase.cancelOrder(ORDER_ID)
+        );
+
+        assertEquals("Only the client who placed the order can cancel it", exception.getMessage());
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+    void shouldRejectCancellingOrderThatIsNotPending(OrderStatus status) {
+
+        Order storedOrder = buildStoredOrder(RESTAURANT_ID, status, EMPLOYEE_ID);
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.of(storedOrder));
+        when(authenticatedUserPort.getAuthenticatedUserId()).thenReturn(CLIENT_ID);
+
+        OrderNotCancellableException exception = assertThrows(
+                OrderNotCancellableException.class,
+                () -> orderUseCase.cancelOrder(ORDER_ID)
+        );
+
+        assertEquals("Lo sentimos, tu pedido ya está en preparación y no puede cancelarse", exception.getMessage());
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
+    }
+
+    @Test
+    void shouldThrowOrderNotFoundExceptionWhenCancellingMissingOrder() {
+
+        when(orderPersistencePort.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(OrderNotFoundException.class, () -> orderUseCase.cancelOrder(ORDER_ID));
+
+        verify(orderPersistencePort, never()).updateOrder(any(Order.class));
     }
 
     private void givenEmployeeOfRestaurant() {

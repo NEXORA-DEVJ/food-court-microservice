@@ -52,6 +52,14 @@ public class OrderHandler implements IOrderHandler {
     }
 
     @Override
+    public OrderResponseDto cancelOrder(Long orderId) {
+
+        Order cancelledOrder = orderServicePort.cancelOrder(orderId);
+
+        return orderResponseMapper.toResponseDto(cancelledOrder);
+    }
+
+    @Override
     public OrderResponseDto markOrderAsReady(Long orderId) {
 
         Order readyOrder = orderDeliveryServicePort.markOrderAsReady(orderId);
