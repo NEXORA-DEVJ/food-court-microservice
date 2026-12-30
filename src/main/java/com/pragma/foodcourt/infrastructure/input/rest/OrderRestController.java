@@ -73,4 +73,19 @@ public class OrderRestController {
 
         return ResponseEntity.ok(orderHandler.assignOrder(id));
     }
+
+    @Operation(summary = "Mark an order as READY and send the security PIN to the client by SMS")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Order ready and client notified"),
+            @ApiResponse(responseCode = "400", description = "Invalid order id"),
+            @ApiResponse(responseCode = "403", description = "Order is assigned to another employee"),
+            @ApiResponse(responseCode = "404", description = "Order or client not found"),
+            @ApiResponse(responseCode = "409", description = "Order is not in preparation"),
+            @ApiResponse(responseCode = "503", description = "Users or messaging service is not available")
+    })
+    @PatchMapping(ApiPaths.READY_SEGMENT)
+    public ResponseEntity<OrderResponseDto> markOrderAsReady(@PathVariable Long id) {
+
+        return ResponseEntity.ok(orderHandler.markOrderAsReady(id));
+    }
 }

@@ -7,9 +7,12 @@ import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
 import com.pragma.foodcourt.domain.exception.EmployeeWithoutRestaurantException;
+import com.pragma.foodcourt.domain.exception.ExternalServiceException;
+import com.pragma.foodcourt.domain.exception.NotAssignedEmployeeException;
 import com.pragma.foodcourt.domain.exception.OrderFromAnotherRestaurantException;
 import com.pragma.foodcourt.domain.exception.OrderInProcessException;
 import com.pragma.foodcourt.domain.exception.OrderNotFoundException;
+import com.pragma.foodcourt.domain.exception.OrderNotInPreparationException;
 import com.pragma.foodcourt.domain.exception.OrderNotPendingException;
 import com.pragma.foodcourt.domain.model.OrderStatus;
 import com.pragma.foodcourt.infrastructure.exceptionhandler.ControllerAdvisor;
@@ -42,6 +45,7 @@ class OrderRestControllerTest {
 
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String ORDER_ASSIGNMENT_URL = "/api/v1/orders/{id}/assign";
+    private static final String ORDER_READY_URL = "/api/v1/orders/{id}/ready";
     private static final Long ORDER_ID = 15L;
     private static final Long RESTAURANT_ID = 1L;
     private static final Long DISH_ID = 10L;
@@ -263,6 +267,53 @@ class OrderRestControllerTest {
                 .andExpect(jsonPath("$.message").value("Invalid path or query parameter format"));
 
         verifyNoInteractions(orderHandler);
+    }
+
+    @Test
+    void shouldReturnOkWithReadyOrderAndWithoutThePin() throws Exception {
+
+        OrderResponseDto readyOrder = buildOrderResponse();
+        readyOrder.setStatus(OrderStatus.READY);
+        when(orderHandler.markOrderAsReady(ORDER_ID)).thenReturn(readyOrder);
+
+        mockMvc.perform(patch(ORDER_READY_URL, ORDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READY"))
+                .andExpect(jsonPath("$.pin").doesNotExist());
+    }
+
+    @Test
+    void shouldReturnForbiddenWhenEmployeeIsNotTheAssignedOne() throws Exception {
+
+        when(orderHandler.markOrderAsReady(ORDER_ID)).thenThrow(new NotAssignedEmployeeException(
+                "Only the employee assigned to the order can mark it as ready"));
+
+        mockMvc.perform(patch(ORDER_READY_URL, ORDER_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("Only the employee assigned to the order can mark it as ready"));
+    }
+
+    @Test
+    void shouldReturnConflictWhenOrderIsNotInPreparation() throws Exception {
+
+        when(orderHandler.markOrderAsReady(ORDER_ID)).thenThrow(new OrderNotInPreparationException(
+                "Only orders in preparation can be marked as ready"));
+
+        mockMvc.perform(patch(ORDER_READY_URL, ORDER_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Only orders in preparation can be marked as ready"));
+    }
+
+    @Test
+    void shouldReturnServiceUnavailableWhenSmsCannotBeSent() throws Exception {
+
+        when(orderHandler.markOrderAsReady(ORDER_ID))
+                .thenThrow(new ExternalServiceException("Error communicating with messaging service"));
+
+        mockMvc.perform(patch(ORDER_READY_URL, ORDER_ID))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.message").value("Error communicating with messaging service"));
     }
 
     private OrderResponseDto buildOrderResponse() {
