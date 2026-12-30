@@ -122,6 +122,20 @@ class OrderHandlerTest {
     }
 
     @Test
+    void shouldCancelOrderAndMapTheResult() {
+
+        Order cancelledOrder = new Order();
+        OrderResponseDto expectedResponse = new OrderResponseDto();
+        when(orderServicePort.cancelOrder(30L)).thenReturn(cancelledOrder);
+        when(orderResponseMapper.toResponseDto(cancelledOrder)).thenReturn(expectedResponse);
+
+        OrderResponseDto actualResponse = orderHandler.cancelOrder(30L);
+
+        assertSame(expectedResponse, actualResponse);
+        verify(orderServicePort, times(1)).cancelOrder(30L);
+    }
+
+    @Test
     void shouldNotMapResponseWhenOrderCannotBeCreated() {
 
         CreateOrderRequestDto requestDto = new CreateOrderRequestDto();

@@ -14,6 +14,8 @@ public interface IOrderHandler {
 
     OrderResponseDto assignOrder(Long orderId);
 
+    OrderResponseDto cancelOrder(Long orderId);
+
     OrderResponseDto markOrderAsReady(Long orderId);
 
     OrderResponseDto deliverOrder(Long orderId, DeliverOrderRequestDto deliverOrderRequestDto);
