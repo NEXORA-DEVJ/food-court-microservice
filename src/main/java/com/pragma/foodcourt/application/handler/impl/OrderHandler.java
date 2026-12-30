@@ -1,6 +1,7 @@
 package com.pragma.foodcourt.application.handler.impl;
 
 import com.pragma.foodcourt.application.dto.request.CreateOrderRequestDto;
+import com.pragma.foodcourt.application.dto.request.DeliverOrderRequestDto;
 import com.pragma.foodcourt.application.dto.response.OrderResponseDto;
 import com.pragma.foodcourt.application.dto.response.PageResponseDto;
 import com.pragma.foodcourt.application.handler.IOrderHandler;
@@ -56,5 +57,13 @@ public class OrderHandler implements IOrderHandler {
         Order readyOrder = orderDeliveryServicePort.markOrderAsReady(orderId);
 
         return orderResponseMapper.toResponseDto(readyOrder);
+    }
+
+    @Override
+    public OrderResponseDto deliverOrder(Long orderId, DeliverOrderRequestDto deliverOrderRequestDto) {
+
+        Order deliveredOrder = orderDeliveryServicePort.deliverOrder(orderId, deliverOrderRequestDto.getPin());
+
+        return orderResponseMapper.toResponseDto(deliveredOrder);
     }
 }

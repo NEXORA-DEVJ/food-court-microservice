@@ -21,6 +21,7 @@ public final class RequestValidationMessages {
     public static final String DISHES_REQUIRED = "At least one dish" + REQUIRED_SUFFIX;
     public static final String DISH_ID_REQUIRED = "Dish id" + REQUIRED_SUFFIX;
     public static final String QUANTITY_REQUIRED = "Quantity" + REQUIRED_SUFFIX;
+    public static final String PIN_REQUIRED = "PIN" + REQUIRED_SUFFIX;
 
     private RequestValidationMessages() {
         throw new IllegalStateException("Utility class");
