@@ -14,6 +14,8 @@ external:
     url: http://localhost:8081
   messaging-service:
     url: http://localhost:8083
+  traceability-service:
+    url: http://localhost:8084
 
 jwt:
   secret: 8avspe3j/uXV/QE0ccnNZdLV6t+jXvKsD1Wozb8nJyw=
